@@ -108,6 +108,8 @@ class ScholarshipController extends BaseController
             return [
                 'scholarship' => $this->mapScholarship($post),
                 'universities' => PublicContent::sanitizePosts($universities)->values(),
+                // Only universities the admin linked; the apply form offers exactly these
+                'applicable_universities' => $this->linkedUniversityOptions($post),
             ];
         });
 
@@ -116,6 +118,28 @@ class ScholarshipController extends BaseController
         }
 
         return $this->sendResponse($payload, 'successfully.', 60);
+    }
+
+    /**
+     * Admin-linked, visible universities as id + name (used by the apply form dropdown).
+     *
+     * @param  Post  $post
+     * @return array<int, array{id: int, name: string}>
+     */
+    private function linkedUniversityOptions(Post $post)
+    {
+        if (!Schema::hasTable('scholarship_university')) {
+            return [];
+        }
+
+        $linked = PublicContent::scopeActive($post->linkedUniversities())
+            ->where('post_type', 'university')
+            ->orderBy('posts.post_title')
+            ->get(['posts.id', 'posts.post_title']);
+
+        return $linked->map(function ($uni) {
+            return ['id' => (int) $uni->id, 'name' => (string) $uni->post_title];
+        })->values()->all();
     }
 
     /**
@@ -262,7 +286,24 @@ class ScholarshipController extends BaseController
             'intake' => $post->getMeta('intake', ''),
             'scholarship_type' => $post->getMeta('scholarship_type', ''),
             'deadline' => $post->getMeta('deadline', ''),
+            'eligibility' => $this->metaLines($post, 'eligibility'),
+            'documents' => $this->metaLines($post, 'documents_required'),
             'is_expired' => $this->isExpired($post),
         ];
+    }
+
+    /**
+     * Textarea meta (one item per line) as a clean list for the public site.
+     *
+     * @param  Post  $post
+     * @param  string  $key
+     * @return array<int, string>
+     */
+    private function metaLines(Post $post, $key)
+    {
+        $raw = (string) $post->getMeta($key, '');
+        $lines = preg_split('/\r\n|\r|\n/', $raw) ?: [];
+
+        return array_values(array_filter(array_map('trim', $lines), 'strlen'));
     }
 }

@@ -89,3 +89,11 @@
     <label>Deadline</label>
     <input type="date" name="meta[deadline]" value="{{ $scholarshipMeta('deadline') }}" class="form-control">
 </div>
+<div class="form-group">
+    <label>Eligibility <small class="text-muted">(optional, one item per line)</small></label>
+    <textarea name="meta[eligibility]" rows="5" class="form-control" placeholder="Bachelor degree or above&#10;Minimum GPA 3.0&#10;Age under 35">{{ $scholarshipMeta('eligibility') }}</textarea>
+</div>
+<div class="form-group">
+    <label>Required documents <small class="text-muted">(optional, one item per line)</small></label>
+    <textarea name="meta[documents_required]" rows="5" class="form-control" placeholder="Passport copy&#10;Academic transcripts&#10;Recommendation letter">{{ $scholarshipMeta('documents_required') }}</textarea>
+</div>

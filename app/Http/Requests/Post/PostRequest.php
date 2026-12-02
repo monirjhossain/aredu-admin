@@ -35,6 +35,8 @@ class PostRequest extends FormRequest
                 'meta.intake' => 'required|string|max:60',
                 'meta.scholarship_type' => 'required|string|max:60',
                 'meta.deadline' => 'required|date',
+                'meta.eligibility' => 'nullable|string|max:5000',
+                'meta.documents_required' => 'nullable|string|max:5000',
             ];
         }
 
