@@ -101,6 +101,10 @@ class PostController extends Controller
         $data['tags'] = Tag::orderBy('name', 'ASC')->get();
         $data['categories'] = Category::orderBy('name', 'ASC')->get();
 
+        if ($cfg['type'] === 'scholarship') {
+            $data['universityOptions'] = Post::where('post_type', 'university')->orderBy('post_title')->get(['id', 'post_title']);
+        }
+
         return view('admin.post.create')->with($data);
     }
 
@@ -129,6 +133,10 @@ class PostController extends Controller
             }
             $post->tags()->attach($request->tags);
             $post->categories()->attach($request->categories);
+
+            if ($request->post_type === 'scholarship') {
+                $this->syncScholarshipUniversities($post, $request->input('scholarship_universities', []));
+            }
 
             if ($request->has('meta')) {
                 $data = collect($request->meta)->map(function ($value, $key) use ($post) {
@@ -176,6 +184,11 @@ class PostController extends Controller
         $data['tags'] = Tag::orderBy('name', 'ASC')->get();
         $data['categories'] = Category::orderBy('name', 'ASC')->get();
 
+        if ($cfg['type'] === 'scholarship') {
+            $data['universityOptions'] = Post::where('post_type', 'university')->orderBy('post_title')->get(['id', 'post_title']);
+            $data['selectedUniversityIds'] = $data['post']->linkedUniversities()->pluck('posts.id')->all();
+        }
+
         return view('admin.post.edit')->with($data);
     }
 
@@ -204,6 +217,10 @@ class PostController extends Controller
             }
             $post->tags()->sync($request->tags);
             $post->categories()->sync($request->categories);
+
+            if ($request->post_type === 'scholarship') {
+                $this->syncScholarshipUniversities($post, $request->input('scholarship_universities', []));
+            }
 
             if ($request->has('meta')) {
                 foreach ($request->meta as $key => $value) {
@@ -241,6 +258,32 @@ class PostController extends Controller
             DB::rollback();
             return redirect()->back()->with('error', 'Operation Failed: ' . $th->getMessage());
         }
+    }
+
+    /**
+     * Link a scholarship to the selected universities and keep the
+     * `universities` meta in sync with the real count (no manual number).
+     */
+    private function syncScholarshipUniversities(Post $post, $ids)
+    {
+        $candidates = collect((array) $ids)
+            ->filter(fn ($id) => ctype_digit((string) $id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        // Only keep ids that are real university posts (protects against stale/tampered form data)
+        $ids = empty($candidates)
+            ? []
+            : Post::where('post_type', 'university')->whereIn('id', $candidates)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $post->linkedUniversities()->sync($ids);
+
+        $post->postMetas()->updateOrCreate(
+            ['meta_key' => 'universities'],
+            ['meta_value' => (string) count($ids)]
+        );
     }
 
     public function exportSeeder()

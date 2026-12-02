@@ -6,6 +6,7 @@ use App\Models\Post\Post;
 use App\Support\ApiCache;
 use App\Support\PublicContent;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ScholarshipController extends BaseController
@@ -25,6 +26,11 @@ class ScholarshipController extends BaseController
                 ->orderBy('post_title');
 
             PublicContent::scopeActive($query);
+
+            // Expired scholarships are hidden from the list unless ?include_expired=1
+            if (!$request->boolean('include_expired')) {
+                $this->excludeExpired($query);
+            }
 
             if ($request->filled('search')) {
                 $search = $request->input('search');
@@ -103,13 +109,28 @@ class ScholarshipController extends BaseController
     }
 
     /**
-     * Prefer city-matched universities; fall back to scholarship-tagged ones.
+     * Admin-linked universities first; otherwise city-matched, then scholarship-tagged ones.
      *
      * @param  Post  $post
      * @return \Illuminate\Support\Collection
      */
     private function relatedUniversities(Post $post)
     {
+        // 1) Universities the admin explicitly linked to this scholarship.
+        // Guarded so the public API keeps working if the pivot migration has not run yet.
+        if (Schema::hasTable('scholarship_university')) {
+            $linked = PublicContent::scopeActive($post->linkedUniversities())
+                ->where('post_type', 'university')
+                ->with(['categories:id,name,slug', 'tags:id,name,slug', 'subjects:id,name', 'postMetas'])
+                ->orderBy('posts.id')
+                ->get();
+
+            if ($linked->count()) {
+                return $linked;
+            }
+        }
+
+        // 2) Fallback: city-matched, then scholarship-tagged universities
         $city = trim((string) $post->getMeta('city', ''));
         $base = Post::query()
             ->with(['categories:id,name,slug', 'tags:id,name,slug', 'subjects:id,name', 'postMetas'])
@@ -172,6 +193,34 @@ class ScholarshipController extends BaseController
     }
 
     /**
+     * Keep scholarships with no deadline, or a deadline today/later.
+     * Deadlines are stored as Y-m-d strings, so string comparison is safe.
+     */
+    private function excludeExpired($query)
+    {
+        $today = now()->toDateString();
+
+        $query->where(function ($q) use ($today) {
+            $q->whereDoesntHave('postMetas', function ($m) {
+                $m->where('meta_key', 'deadline')->where('meta_value', '!=', '');
+            })->orWhereHas('postMetas', function ($m) use ($today) {
+                $m->where('meta_key', 'deadline')->where('meta_value', '>=', $today);
+            });
+        });
+    }
+
+    /**
+     * @param  Post  $post
+     * @return bool
+     */
+    private function isExpired(Post $post)
+    {
+        $deadline = trim((string) $post->getMeta('deadline', ''));
+
+        return $deadline !== '' && $deadline < now()->toDateString();
+    }
+
+    /**
      * @param  Post  $post
      * @return array
      */
@@ -198,6 +247,7 @@ class ScholarshipController extends BaseController
             'intake' => $post->getMeta('intake', ''),
             'scholarship_type' => $post->getMeta('scholarship_type', ''),
             'deadline' => $post->getMeta('deadline', ''),
+            'is_expired' => $this->isExpired($post),
         ];
     }
 }

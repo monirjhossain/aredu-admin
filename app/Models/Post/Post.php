@@ -105,6 +105,15 @@ class Post extends Model
     {
         return $this->belongsToMany(Category::class)->orderByDesc('id');
     }
+
+    /**
+     * Scholarship posts only: universities this scholarship applies to.
+     * Pivot: scholarship_university (scholarship_id, university_id) → posts.id
+     */
+    public function linkedUniversities()
+    {
+        return $this->belongsToMany(Post::class, 'scholarship_university', 'scholarship_id', 'university_id');
+    }
     public function getMeta($key, $default = null)
     {
         $meta = $this->postMetas->firstWhere('meta_key', $key);

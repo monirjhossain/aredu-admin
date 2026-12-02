@@ -35,7 +35,6 @@ class PostRequest extends FormRequest
                 'meta.intake' => 'required|string|max:60',
                 'meta.scholarship_type' => 'required|string|max:60',
                 'meta.deadline' => 'required|date',
-                'meta.universities' => 'nullable|integer|min:0|max:10000',
             ];
         }
 
@@ -127,8 +126,6 @@ class PostRequest extends FormRequest
             'meta.scholarship_type.required' => 'Please select a Scholarship type.',
             'meta.deadline.required' => 'Please enter a Deadline.',
             'meta.deadline.date' => 'The Deadline must be a valid date.',
-            'meta.universities.integer' => 'Universities count must be a whole number.',
-            'meta.universities.min' => 'Universities count cannot be negative.',
         ];
     }
 }

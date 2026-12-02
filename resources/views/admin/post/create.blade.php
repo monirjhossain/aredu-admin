@@ -74,8 +74,18 @@
                                             <textarea name="post_excerpt" rows="3" class="form-control" placeholder="Shown on website cards">{{ old('post_excerpt') }}</textarea>
                                         </div>
                                         <div class="form-group">
-                                            <label>Universities count (approx)</label>
-                                            <input type="number" min="0" name="meta[universities]" value="{{ old('meta.universities', 0) }}" class="form-control">
+                                            <label>Linked universities</label>
+                                            <div class="border p-3" style="max-height: 220px; overflow-y: auto;">
+                                                @forelse($universityOptions ?? [] as $uni)
+                                                <div class="custom-control custom-checkbox mb-2">
+                                                    <input class="custom-control-input" type="checkbox" name="scholarship_universities[]" id="scholarship-uni-{{ $uni->id }}" value="{{ $uni->id }}" @if(in_array($uni->id, old('scholarship_universities', $selectedUniversityIds ?? []))) checked @endif>
+                                                    <label class="custom-control-label" for="scholarship-uni-{{ $uni->id }}">{{ $uni->post_title }}</label>
+                                                </div>
+                                                @empty
+                                                <span class="text-muted">No university posts yet. Add them under Universities first.</span>
+                                                @endforelse
+                                            </div>
+                                            <small class="form-text text-muted">Count is calculated automatically when you save.</small>
                                         </div>
                                         @include('admin.post._scholarship_fields')
                                         @endif

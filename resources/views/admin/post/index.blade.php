@@ -126,9 +126,21 @@
                             <td class="post-list-cell-wrap">{{ $post->user->name ?? '—' }}</td>
                             <td class="text-nowrap">{{ $post->created_at->format('d M, Y') }}</td>
                             <td>
-                                <span class="badge {{ $post->status == '1' ? 'badge-primary' : 'badge-danger' }}">
-                                    {{ $post->status == '1' ? 'Active' : 'Deactive' }}
-                                </span>
+                                @if ($type === 'scholarship')
+                                    @php
+                                        // Same rule as the public API: status null or 1 = visible
+                                        $scholarshipDeadline = trim((string) $post->getMeta('deadline', ''));
+                                        $isDraft = $post->status !== null && (int) $post->status !== 1;
+                                        $isExpired = $scholarshipDeadline !== '' && $scholarshipDeadline < now()->toDateString();
+                                        $scholarshipState = $isDraft ? 'Draft' : ($isExpired ? 'Expired' : 'Active');
+                                        $scholarshipBadge = $isDraft ? 'badge-secondary' : ($isExpired ? 'badge-warning' : 'badge-primary');
+                                    @endphp
+                                    <span class="badge {{ $scholarshipBadge }}">{{ $scholarshipState }}</span>
+                                @else
+                                    <span class="badge {{ $post->status == '1' ? 'badge-primary' : 'badge-danger' }}">
+                                        {{ $post->status == '1' ? 'Active' : 'Deactive' }}
+                                    </span>
+                                @endif
                             </td>
                             <td class="text-center text-nowrap post-list-td-actions">
                                 <a href="{{ route($url . '.show', $post->id) }}" class="btn btn-sm btn-success mr-1">
