@@ -185,7 +185,7 @@
                                 </a>
                             </li>
                             @endif
-                            @if(Route::has('scholarships.index'))
+                            @if(Route::has('scholarships.index') && \App\Support\ScholarshipAccess::allows(auth()->user()))
                             <li class="menu-item {{ request()->is('scholarships') || request()->is('scholarships/*') ? 'menu-item-active' : '' }}" aria-haspopup="true">
                                 <a href="{{ route('scholarships.index') }}" class="menu-link">
                                     <i class="menu-bullet menu-bullet-dot"><span></span></i>
@@ -193,7 +193,7 @@
                                 </a>
                             </li>
                             @endif
-                            @if(Route::has('scholarship-options.index'))
+                            @if(Route::has('scholarship-options.index') && \App\Support\ScholarshipAccess::allows(auth()->user()))
                             <li class="menu-item {{ request()->is('scholarship-options') ? 'menu-item-active' : '' }}" aria-haspopup="true">
                                 <a href="{{ route('scholarship-options.index') }}" class="menu-link">
                                     <i class="menu-bullet menu-bullet-dot"><span></span></i>

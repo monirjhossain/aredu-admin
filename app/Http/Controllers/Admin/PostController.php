@@ -9,6 +9,7 @@ use App\Models\Post\Post;
 use App\Models\Post\PostMeta;
 use App\Models\Subject;
 use App\Models\Tag;
+use App\Support\ScholarshipAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +57,7 @@ class PostController extends Controller
     public function index(Request $request)
     {
         $cfg = $this->contentTypeConfig();
+        ScholarshipAccess::authorizeForTypes(Auth::user(), $cfg['type']);
         $posts = Post::orderBy('id', 'DESC');
         $data['request'] = $request;
 
@@ -105,6 +107,7 @@ class PostController extends Controller
     public function create()
     {
         $cfg = $this->contentTypeConfig();
+        ScholarshipAccess::authorizeForTypes(Auth::user(), $cfg['type']);
         $data['title'] = $cfg['label'] . ' Create';
         $data['type'] = $cfg['type'];
         $data['url'] = $cfg['url'];
@@ -125,6 +128,9 @@ class PostController extends Controller
 
     public function store(PostRequest $request)
     {
+        // The submitted post_type decides what is created, whichever URL it was posted to
+        ScholarshipAccess::authorizeForTypes(Auth::user(), $this->contentTypeConfig()['type'], $request->input('post_type'));
+
         DB::beginTransaction();
         try {
             $post = new Post();
@@ -177,6 +183,7 @@ class PostController extends Controller
     {
         $cfg = $this->contentTypeConfig();
         $data['post'] = Post::findOrFail($id);
+        ScholarshipAccess::authorizeForTypes(Auth::user(), $cfg['type'], $data['post']->post_type);
         $data['title'] = $cfg['label'] . ' View';
         $data['type'] = $cfg['type'];
         $data['url'] = $cfg['url'];
@@ -188,6 +195,7 @@ class PostController extends Controller
     {
         $cfg = $this->contentTypeConfig();
         $data['post'] = Post::with('postMetas')->findOrFail($id);
+        ScholarshipAccess::authorizeForTypes(Auth::user(), $cfg['type'], $data['post']->post_type);
         $data['title'] = $cfg['label'] . ' Edit';
         $data['type'] = $cfg['type'];
         $data['url'] = $cfg['url'];
@@ -210,6 +218,8 @@ class PostController extends Controller
     public function update(PostRequest $request, $id)
     {
         $post = Post::findOrFail($id);
+        // Check the stored type, the URL type and the submitted type (it can change the type)
+        ScholarshipAccess::authorizeForTypes(Auth::user(), $post->post_type, $this->contentTypeConfig()['type'], $request->input('post_type'));
         DB::beginTransaction();
         try {
             // Remember the stored image before fill(); the upload is handled separately below
@@ -269,6 +279,9 @@ class PostController extends Controller
 
     public function destroy($id)
     {
+        // Authorise on the stored post type before anything is touched (outside the try/catch on purpose)
+        ScholarshipAccess::authorizeForTypes(Auth::user(), optional(Post::find($id))->post_type, $this->contentTypeConfig()['type']);
+
         DB::beginTransaction();
         try {
             $post = Post::findOrFail($id);
