@@ -37,10 +37,34 @@ class PostRequest extends FormRequest
                 'meta.deadline' => 'required|date',
                 'meta.eligibility' => 'nullable|string|max:5000',
                 'meta.documents_required' => 'nullable|string|max:5000',
+                'meta.regular_rmb' => 'nullable|numeric|min:0|max:99999999',
+                'meta.discount_rmb' => 'nullable|numeric|min:0|max:99999999',
+                'meta.scholarship_levels' => ['nullable', 'regex:/^[ABCD](,[ABCD])*$/'],
+                'meta.scholarship_info' => 'nullable|string|max:5000',
             ];
         }
 
         return $rules;
+    }
+
+    /**
+     * The scholarship levels arrive as checkboxes (meta[scholarship_levels][]);
+     * store them as one "A,B" string like every other meta value.
+     */
+    protected function prepareForValidation()
+    {
+        if (!$this->isScholarship() || !is_array($this->input('meta'))) {
+            return;
+        }
+
+        $meta = $this->input('meta');
+
+        if (array_key_exists('scholarship_levels', $meta) && is_array($meta['scholarship_levels'])) {
+            $levels = array_values(array_intersect(['A', 'B', 'C', 'D'], array_map('strval', $meta['scholarship_levels'])));
+            // No box ticked: null, so an update clears the stored levels
+            $meta['scholarship_levels'] = $levels ? implode(',', $levels) : null;
+            $this->merge(['meta' => $meta]);
+        }
     }
 
     /**
@@ -51,6 +75,14 @@ class PostRequest extends FormRequest
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
+            if ($this->isScholarship()) {
+                $regular = $this->input('meta.regular_rmb');
+                $discount = $this->input('meta.discount_rmb');
+                if (is_numeric($regular) && is_numeric($discount) && (float) $discount > (float) $regular) {
+                    $validator->errors()->add('meta.discount_rmb', 'The Discount RMB cannot be higher than the Regular RMB.');
+                }
+            }
+
             if (!$this->isScholarship() || !$this->deadlineNeedsFutureCheck()) {
                 return;
             }
@@ -104,6 +136,12 @@ class PostRequest extends FormRequest
             'pec' =>  'PEC',
             'sdi' =>  'SDI',
             'zip_code' =>  'Zip Code',
+            'meta.regular_rmb' => 'Regular RMB',
+            'meta.discount_rmb' => 'Discount RMB',
+            'meta.scholarship_levels' => 'Scholarship levels',
+            'meta.scholarship_info' => 'Scholarship info',
+            'meta.eligibility' => 'Eligibility',
+            'meta.documents_required' => 'Required documents',
         ];
     }
 

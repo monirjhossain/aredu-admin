@@ -211,7 +211,7 @@ class HomeController extends BaseController
                         'intake' => $post->getMeta('intake', ''),
                         'scholarship_type' => $post->getMeta('scholarship_type', ''),
                         'deadline' => $post->getMeta('deadline', ''),
-                    ];
+                    ] + \App\Support\ScholarshipMeta::publicFields($post);
                 })
                 ->values()
                 ->all();

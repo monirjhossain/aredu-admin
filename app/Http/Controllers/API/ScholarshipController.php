@@ -289,7 +289,7 @@ class ScholarshipController extends BaseController
             'eligibility' => $this->metaLines($post, 'eligibility'),
             'documents' => $this->metaLines($post, 'documents_required'),
             'is_expired' => $this->isExpired($post),
-        ];
+        ] + \App\Support\ScholarshipMeta::publicFields($post);
     }
 
     /**
