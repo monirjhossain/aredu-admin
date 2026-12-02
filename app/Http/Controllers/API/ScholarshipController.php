@@ -182,14 +182,18 @@ class ScholarshipController extends BaseController
             return Post::find($raw);
         }
 
-        if (preg_match('/^(\d+)/', $raw, $m)) {
-            $post = Post::find($m[1]);
-            if ($post) {
-                return $post;
-            }
+        // Exact slug wins, so a slug like "2026-csc" is never mistaken for post id 2026.
+        $bySlug = Post::where('post_name', $raw)->first();
+        if ($bySlug) {
+            return $bySlug;
         }
 
-        return Post::where('post_name', $raw)->first();
+        // Legacy "{id}-{slug}" links
+        if (preg_match('/^(\d+)/', $raw, $m)) {
+            return Post::find($m[1]);
+        }
+
+        return null;
     }
 
     /**
@@ -237,6 +241,7 @@ class ScholarshipController extends BaseController
             'coverage' => $coverage,
             'universities' => $uniCount,
             'desc' => $desc,
+            // post_content is already cleaned by PublicContent::sanitizePost()
             'content' => $post->post_content,
             'image' => $post->image_url,
             'status' => $post->status,

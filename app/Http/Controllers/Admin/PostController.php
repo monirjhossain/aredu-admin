@@ -212,7 +212,9 @@ class PostController extends Controller
         $post = Post::findOrFail($id);
         DB::beginTransaction();
         try {
-            $postFillableData = $request->only($post->getFillable());
+            // Remember the stored image before fill(); the upload is handled separately below
+            $originalImage = $post->image;
+            $postFillableData = $request->only(array_diff($post->getFillable(), ['image']));
             $post->fill($postFillableData)->save();
             $post->post_author = Auth::user()->id;
 
@@ -220,7 +222,9 @@ class PostController extends Controller
                 $post->post_excerpt = $request->input('post_excerpt');
             }
 
+            $oldImageToDelete = null;
             if ($request->file('image')) {
+                $oldImageToDelete = $originalImage;
                 $image = $post->id . '_' . time() . '.' . $request->image->extension();
                 $request->image->move(public_path('uploads/posts'), $image);
                 $post->image = 'uploads/posts/' . $image;
@@ -247,6 +251,14 @@ class PostController extends Controller
             }
 
             DB::commit();
+
+            // Remove the replaced upload only after the update is safely saved
+            if ($oldImageToDelete && $oldImageToDelete !== $post->image && strpos($oldImageToDelete, 'uploads/posts/') === 0 && strpos($oldImageToDelete, '..') === false) {
+                $oldPath = public_path($oldImageToDelete);
+                if (is_file($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
             \App\Support\PublicContent::forgetCaches();
             return redirect()->back()->with('success', 'Successfully Updated');
         } catch (\Throwable $th) {

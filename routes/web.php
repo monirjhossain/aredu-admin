@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\Currency\CurrencyController;
 use App\Http\Controllers\Admin\FinanceEntryController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\TagController;
+use App\Http\Controllers\Admin\CategoryController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\DashboardController;
@@ -27,10 +28,8 @@ use App\Http\Controllers\Admin\StudentInvoiceController;
 use App\Http\Controllers\Admin\Wallet\WalletController;
 use App\Http\Controllers\Admin\Wallet\WalletTransactionController;
 use App\Http\Controllers\Admin\Wallet\WalletTransferController;
-use App\Http\Controllers\FileManagerController;
 // use App\Http\Controllers\post\PostController;
 use App\Http\Controllers\TaskController;
-use App\Http\Controllers\TestController;
 use App\Http\Controllers\TodoController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\Admin\BranchController;
@@ -47,10 +46,6 @@ Route::get('notifications/{id}/read-redirect', [NotificationController::class, '
 Route::post('notifications/{id}/ajax-read', [App\Http\Controllers\NotificationController::class, 'ajaxRead'])->name('notifications.ajaxRead');
 
 // test Route
-
-Route::get('filemanager', [FileManagerController::class, 'index']);
-Route::post('filemanager/create-directory', [FileManagerController::class, 'createDirectory']);
-Route::get('filemanager/initialize', [FileManagerController::class, 'initialize']);
 
 // end test route
 
@@ -150,13 +145,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/sms_template/{id}', [CommonController::class, 'getSmsTemplate'])->name('getSmsTemplate');
     Route::get('/sms_templates', [CommonController::class, 'getSmsTemplates'])->name('getSmsTemplates');
     Route::get('/export-posts-seeder', [PostController::class, 'exportSeeder'])->name('exportSeeder');
-    // Route::resource('test-import-execl', TestController::class);
-    Route::resource('test-import-execl', TestController::class);
-    Route::get('test-income-cost', [TestController::class, 'testIncomeCost']);
-    Route::get('test-income', [TestController::class, 'testIncome']);
-    Route::get('import-inquiry', [TestController::class, 'importInquiry']);
-    Route::get('import-inquiry-rajshahi2', [TestController::class, 'importInquiryRajshahi2']);
-
 
     Route::group(['prefix'=>'setting', 'as' => 'setting.'], function(){
         Route::resource('products', SettingController::class);

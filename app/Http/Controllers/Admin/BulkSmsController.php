@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Student\StudentRequest;
 use App\Models\Document;
 use App\Models\Inquiry\Inquiry;
-use App\Models\Invoice;
 use App\Models\Post\Post;
 use App\Models\Product;
 use App\Models\SmsTemplate;

@@ -46,4 +46,5 @@ Route::get('home', [HomeController::class, 'show']);
 Route::get('about', [AboutController::class, 'show']);
 
 Route::get('education-levels', [InquiryController::class, 'educationLevels']);
-Route::post('inquiries', [InquiryController::class, 'store']);
+// Public form: stricter than the global 60/min API limit to slow down spam
+Route::post('inquiries', [InquiryController::class, 'store'])->middleware('throttle:10,1');

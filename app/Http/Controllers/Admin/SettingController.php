@@ -14,7 +14,6 @@ use App\Models\Role;
 use App\Models\SmsTemplate;
 use App\Models\Student\Student;
 use App\Models\StudentStatus;
-use App\Models\StudnetStatus;
 use App\Models\Study;
 use App\Models\Subject;
 use App\Models\Tag;

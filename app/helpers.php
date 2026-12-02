@@ -1,7 +1,6 @@
 <?php
 
 
-use App\Models\CaseActivityLog;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 

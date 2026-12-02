@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin\Currency;
 
 use App\Http\Controllers\Controller;
 use App\Models\Currency\Currency;
-use App\Models\ExchangeRate;
 use Illuminate\Http\Request;
 
 class CurrencyController extends Controller

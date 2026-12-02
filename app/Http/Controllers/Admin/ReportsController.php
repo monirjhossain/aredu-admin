@@ -8,7 +8,6 @@ use App\Models\Account\Wallet;
 use App\Models\Category;
 use App\Models\Currency\Currency;
 use App\Models\Expense;
-use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\Student\Student;
 use Illuminate\Http\Request;

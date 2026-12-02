@@ -54,6 +54,18 @@ class WebsiteInquiryRequest extends FormRequest
 
             if (!$visible || $expired) {
                 $validator->errors()->add('scholarship_id', 'This scholarship is closed for applications.');
+                return;
+            }
+
+            // One application per email per scholarship (column exists only after the migration ran)
+            if ($this->filled('email') && \Illuminate\Support\Facades\Schema::hasColumn('inquiries', 'scholarship_id')) {
+                $alreadyApplied = \App\Models\Inquiry\Inquiry::where('scholarship_id', $scholarship->id)
+                    ->where('email', trim((string) $this->input('email')))
+                    ->exists();
+
+                if ($alreadyApplied) {
+                    $validator->errors()->add('email', 'You have already applied for this scholarship with this email. Our team will contact you soon.');
+                }
             }
         });
     }

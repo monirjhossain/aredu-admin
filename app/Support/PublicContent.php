@@ -50,13 +50,17 @@ class PublicContent
     }
 
     /**
-     * Strip sensitive metas before returning a Post over the public API.
+     * Make a Post safe for the public API: strip sensitive metas and clean
+     * the admin-authored HTML body (the public sites render it with v-html).
      *
      * @param  Post  $post
      * @return Post
      */
     public static function sanitizePost(Post $post)
     {
+        // In-memory only; never saved back to the database.
+        $post->post_content = HtmlSanitizer::clean($post->post_content);
+
         if ($post->relationLoaded('postMetas')) {
             $safe = $post->postMetas->filter(function ($meta) {
                 $key = strtolower((string) ($meta->meta_key ?? ''));
