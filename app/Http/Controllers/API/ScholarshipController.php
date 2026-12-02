@@ -37,7 +37,12 @@ class ScholarshipController extends BaseController
                 $query->where(function ($q) use ($search) {
                     $q->where('post_title', 'like', '%' . $search . '%')
                         ->orWhere('post_content', 'like', '%' . $search . '%')
-                        ->orWhere('post_name', 'like', '%' . $search . '%');
+                        ->orWhere('post_name', 'like', '%' . $search . '%')
+                        // Also match the searchable meta fields shown on the cards
+                        ->orWhereHas('postMetas', function ($m) use ($search) {
+                            $m->whereIn('meta_key', ['city', 'program_id', 'degree', 'scholarship_type', 'intake'])
+                                ->where('meta_value', 'like', '%' . $search . '%');
+                        });
                 });
             }
 
@@ -45,17 +50,22 @@ class ScholarshipController extends BaseController
                 $query->where('status', $request->input('status'));
             }
 
-            if ($request->filled('degree')) {
-                $degree = $request->input('degree');
-                $query->whereHas('postMetas', function ($q) use ($degree) {
-                    $q->where('meta_key', 'degree')->where('meta_value', 'like', '%' . $degree . '%');
-                });
-            }
-
-            if ($request->filled('scholarship_type')) {
-                $type = $request->input('scholarship_type');
-                $query->whereHas('postMetas', function ($q) use ($type) {
-                    $q->where('meta_key', 'scholarship_type')->where('meta_value', 'like', '%' . $type . '%');
+            // Filter values are exact option labels (see /scholarships/options)
+            $exactMetaFilters = [
+                'degree' => 'degree',
+                'scholarship_type' => 'scholarship_type',
+                'intake' => 'intake',
+                'coverage' => 'coverage',
+                'teaching_language' => 'teaching_language',
+                'city' => 'city',
+            ];
+            foreach ($exactMetaFilters as $param => $metaKey) {
+                $value = trim((string) $request->input($param, ''));
+                if ($value === '') {
+                    continue;
+                }
+                $query->whereHas('postMetas', function ($q) use ($metaKey, $value) {
+                    $q->where('meta_key', $metaKey)->where('meta_value', $value);
                 });
             }
 
