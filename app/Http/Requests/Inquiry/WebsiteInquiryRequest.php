@@ -27,6 +27,13 @@ class WebsiteInquiryRequest extends FormRequest
             'branch_id' => 'nullable|integer|exists:branches,id',
             'type' => 'nullable|string|max:255',
             'scholarship_id' => 'nullable|integer|exists:posts,id',
+            'university_id' => 'nullable|integer|exists:posts,id',
+            'gender' => 'nullable|string|in:Male,Female,Other',
+            'birth_date' => 'nullable|date|before:today',
+            'passport_no' => 'nullable|string|max:60',
+            'result' => 'nullable|string|max:20',
+            'year' => 'nullable|string|max:20',
+            'additional_note' => 'nullable|string|max:2000',
         ];
     }
 
@@ -55,6 +62,23 @@ class WebsiteInquiryRequest extends FormRequest
             if (!$visible || $expired) {
                 $validator->errors()->add('scholarship_id', 'This scholarship is closed for applications.');
                 return;
+            }
+
+            // When the admin linked universities to this scholarship, the applicant must pick one of them
+            $linkedIds = \Illuminate\Support\Facades\Schema::hasTable('scholarship_university')
+                ? $scholarship->linkedUniversities()->where('post_type', 'university')->pluck('posts.id')->map(fn ($id) => (int) $id)->all()
+                : [];
+
+            if (count($linkedIds) > 0) {
+                $universityId = (int) $this->input('university_id');
+                if ($universityId === 0) {
+                    $validator->errors()->add('university_id', 'Please select a university.');
+                    return;
+                }
+                if (!in_array($universityId, $linkedIds, true)) {
+                    $validator->errors()->add('university_id', 'The selected university is not available for this scholarship.');
+                    return;
+                }
             }
 
             // One application per email per scholarship (column exists only after the migration ran)

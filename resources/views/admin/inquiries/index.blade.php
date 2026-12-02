@@ -98,6 +98,9 @@
                                 <th>Name</th>
                                 <th>Mobile</th>
                                 <th>Email</th>
+                                <th>Gender</th>
+                                <th>Date of birth</th>
+                                <th>Passport</th>
                                 <th>Country</th>
                                 <th>Preferred</th>
                                 <th>Education</th>
@@ -109,6 +112,7 @@
                                 <th>University</th>
                                 <th>Subject</th>
                                 <th style="min-width: 160px;">Message</th>
+                                <th style="min-width: 160px;">Additional note</th>
                                 <th>Status</th>
                                 <th class="text-center" style="width: 120px;">Action</th>
                             </tr>
@@ -144,6 +148,9 @@
                                 </td>
                                 <td>{{ $inquiry->mobile_no }}</td>
                                 <td>{{ $inquiry->email }}</td>
+                                <td>{{ $inquiry->gender ?: '—' }}</td>
+                                <td>{{ $inquiry->birth_date ? \Carbon\Carbon::parse($inquiry->birth_date)->format('d M Y') : '—' }}</td>
+                                <td>{{ $inquiry->passport_no ?: '—' }}</td>
                                 <td>{{ $inquiry->country ?: '—' }}</td>
                                 <td>{{ $inquiry->country_preferred ?: '—' }}</td>
                                 <td>{{ $inquiry->last_education ?: '—' }}</td>
@@ -155,6 +162,7 @@
                                 <td style="max-width: 180px;" class="text-truncate" title="{{ $inquiry->university }}">{{ $inquiry->university ?: '—' }}</td>
                                 <td style="max-width: 140px;" class="text-truncate" title="{{ $inquiry->subject }}">{{ $inquiry->subject ?: '—' }}</td>
                                 <td style="max-width: 180px;" class="text-truncate" title="{{ $inquiry->message }}">{{ $inquiry->message ?: '—' }}</td>
+                                <td style="max-width: 200px;" class="text-truncate" title="{{ $inquiry->additional_note }}">{{ $inquiry->additional_note ?: '—' }}</td>
                                 <td>
                                     <span class="badge {{ $inquiry->status == '1' ? 'badge-light-primary' : 'badge-light-danger' }}">
                                         {{ $inquiry->status == '1' ? 'Active' : 'Inactive' }}
@@ -189,7 +197,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="20" class="text-center py-10">
+                                <td colspan="25" class="text-center py-10">
                                     <span class="text-muted font-size-h6">No inquiries found for this branch.</span>
                                 </td>
                             </tr>

@@ -48,6 +48,22 @@ class InquiryController extends BaseController
 
             if ($request->filled('scholarship_id') && Schema::hasColumn('inquiries', 'scholarship_id')) {
                 $payload['scholarship_id'] = (int) $request->input('scholarship_id');
+
+                // Validated against the scholarship's linked universities in WebsiteInquiryRequest
+                if ($request->filled('university_id')) {
+                    $payload['university'] = \App\Models\Post\Post::where('id', (int) $request->input('university_id'))
+                        ->where('post_type', 'university')
+                        ->value('post_title');
+                }
+            }
+
+            // Scholarship applicant details: stored as columns so admin can list, filter and export them.
+            // Guarded so the API keeps working until the migration has run.
+            $applicantFields = ['result', 'year', 'gender', 'birth_date', 'passport_no', 'additional_note'];
+            foreach ($applicantFields as $field) {
+                if ($request->filled($field) && Schema::hasColumn('inquiries', $field)) {
+                    $payload[$field] = $request->input($field);
+                }
             }
 
             $payload = array_filter($payload, function ($value) {

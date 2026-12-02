@@ -48,6 +48,10 @@ class Inquiry extends Model
         'user_id',
         'student_id',
         'scholarship_id',
+        'gender',
+        'birth_date',
+        'passport_no',
+        'additional_note',
     ];
 
     protected $appends = ['full_name'];
