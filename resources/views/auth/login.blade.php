@@ -43,7 +43,7 @@
                             @csrf
                             <div class="pb-13 pt-lg-0 pt-5 text-center">
                                 <h3 class="font-weight-bolder text-dark font-size-h4 font-size-h1-lg text-center">
-                                    Login <br> <small class="h5">Create a new account - <a href="{{ route('register') }}">Register</a></small>
+                                    Login
                                 </h3>
                             </div>
                             <div class="form-group row">

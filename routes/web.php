@@ -52,7 +52,7 @@ Route::post('notifications/{id}/ajax-read', [App\Http\Controllers\NotificationCo
 Auth::routes([
     'login'    => true,
     'logout'   => true,
-    'register' => true,
+    'register' => false,  // staff accounts are created in User Management only
     'reset'    => true,   // for resetting passwords
     'confirm'  => false,  // for additional password confirmations
     'verify'   => false,  // for email verification
@@ -78,10 +78,13 @@ Route::get('campaign/{token}/claimed/{code}/pdf', [\App\Http\Controllers\PublicC
 
 
 Route::get('/', [DashboardController::class, 'logincheck']);
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'user.active'])->group(function () {
     Route::get('/home', [DashboardController::class, 'logincheck']);
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::resource('user-management', UserController::class);
+    Route::middleware('role.config:user_management_role_ids')->group(function () {
+        Route::patch('user-management/{user_management}/status', [UserController::class, 'toggleStatus'])->name('user-management.status');
+        Route::resource('user-management', UserController::class);
+    });
     Route::resource('branches', BranchController::class);
     Route::resource('posts', PostController::class);
     Route::resource('pages', PostController::class);
@@ -165,15 +168,15 @@ Route::middleware('auth')->group(function () {
         Route::resource('products', SettingController::class);
         Route::resource('expenses', SettingController::class);
         Route::resource('documents', SettingController::class);
-        Route::resource('roles', SettingController::class);
+        Route::resource('roles', SettingController::class)->middleware('role.config:role_settings_role_ids');
         Route::resource('studies', SettingController::class);
         Route::resource('subjects', SettingController::class);
         Route::resource('student_status', SettingController::class);
         Route::resource('university_status', SettingController::class);
         Route::resource('sms_template', SettingController::class);
         Route::resource('csca_exam', CSCAExamController::class);
-        Route::get('website', [\App\Http\Controllers\Admin\WebsiteSettingController::class, 'edit'])->name('website.edit');
-        Route::put('website', [\App\Http\Controllers\Admin\WebsiteSettingController::class, 'update'])->name('website.update');
+        Route::get('website', [\App\Http\Controllers\Admin\WebsiteSettingController::class, 'edit'])->middleware('role.config:website_settings_role_ids')->name('website.edit');
+        Route::put('website', [\App\Http\Controllers\Admin\WebsiteSettingController::class, 'update'])->middleware('role.config:website_settings_role_ids')->name('website.update');
     });
 
     Route::resource('currencies', CurrencyController::class);

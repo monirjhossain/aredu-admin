@@ -37,7 +37,16 @@ class User extends Authenticatable
     ];
     protected $appends = ['full_name'];
     public function getFullNameAttribute() {
-        return ucfirst($this->name);
+        return ucfirst((string) $this->name);
+    }
+
+    /**
+     * users.status: 1 active, 0 disabled. A missing column (migration not run yet)
+     * counts as active so nobody is locked out.
+     */
+    public function isActive(): bool
+    {
+        return (int) ($this->attributes['status'] ?? 1) !== 0;
     }
 
     public function setPasswordAttribute($value) {

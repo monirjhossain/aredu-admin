@@ -62,7 +62,7 @@
                         </div>
                     </li>
                 @endif
-                @if(auth()->check() && in_array(auth()->user()->role_id, [1,2,4]))
+                @if(auth()->check() && in_array(auth()->user()->role_id, config('access.user_management_role_ids', [])))
                     <li class="menu-item {{ request()->is('user-management') ? 'menu-item-open' : '' }} {{ request()->is('user-management/*') ? 'menu-item-open' : '' }}"
                         aria-haspopup="true" data-menu-toggle="hover">
                         <a href="javascript:;" class="menu-link menu-toggle">
@@ -520,6 +520,7 @@
                                     <span class="menu-text font-weight-bolder">Documents</span>
                                 </a>
                             </li>
+                            @if(in_array(auth()->user()->role_id, config('access.role_settings_role_ids', [])))
                             <li class="menu-item {{ request()->is('setting/roles') ? 'menu-item-active' : '' }}"
                                 aria-haspopup="true">
                                 <a href="{{ route('setting.roles.index') }}" class="menu-link">
@@ -527,6 +528,7 @@
                                     <span class="menu-text font-weight-bolder">roles</span>
                                 </a>
                             </li>
+                            @endif
                             <li class="menu-item {{ request()->is('setting/sms_template') ? 'menu-item-active' : '' }}"
                                 aria-haspopup="true">
                                 <a href="{{ route('setting.sms_template.index') }}" class="menu-link">

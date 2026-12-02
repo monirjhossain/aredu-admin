@@ -18,8 +18,22 @@ class LoginController extends BaseController
      */
     public function login(Request $request)
     {
-        if (Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
+        // an empty password must never be tried (accounts saved with a blank password would match it)
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|string|email',
+            'password' => 'required|string',
+        ]);
+        if ($validator->fails()) {
+            return $this->sendError('Validation error.', ['error' => 'A valid email and a password are required.'], 422);
+        }
+        $credentials = $validator->validated();
+
+        if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']])) {
             $user = Auth::user();
+            if (!$user->isActive()) {
+                Auth::logout();
+                return $this->sendError('Unauthorised.', ['error' => 'Your account is disabled.'], 403);
+            }
             // Results
             $success['user_id']  =  $user->id;
             $success['name']     =  $user->name;

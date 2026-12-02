@@ -37,4 +37,13 @@ return [
     'content_view_role_ids' => [1, 2, 3, 4, 5, 6, 7, 8],
     'content_view_types' => ['university'],
 
+    // User management (create / edit / disable staff accounts): same roles that see the Users menu.
+    // Inside the module a user can only manage accounts with a LOWER role than their own,
+    // and non-global roles (see config/dashboard.php all_branches_role_ids) only inside their branch.
+    'user_management_role_ids' => [1, 2, 4],
+
+    // Roles list (setting/roles) and website settings: Super Admin only
+    'role_settings_role_ids' => [1],
+    'website_settings_role_ids' => [1],
+
 ];

@@ -25,8 +25,10 @@
         </div>
         <div class="card-toolbar">
             <a onclick="submitDetailsForm()" class="btn btn-primary mr-1"> <i class="la la-search"></i>Search </a>
+            @if ($type != 'role')
             <a href="{{ route($url . '.create') }}" class="btn btn-primary"> <i class="la la-plus"></i> Create
                 {{ $type }}</a>
+            @endif
         </div>
     </div>
     <!-- /.card-header -->

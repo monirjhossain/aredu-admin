@@ -99,6 +99,11 @@ class SettingController extends Controller
 
     public function create()
     {
+        if (request()->is('setting/roles') || request()->is('setting/roles/*')) {
+            // roles are fixed system roles (role_id is used in access rules), not created from here
+            return redirect()->route('setting.roles.index')->with('error', 'Roles are fixed system roles and cannot be added from this page.');
+        }
+
         $d = [
         'title' => 'Default Title',
         'type' => '',
@@ -158,6 +163,9 @@ class SettingController extends Controller
     public function store(Request $request)
     {
         // return $request;
+        if ($request->post_type == 'role') {
+            return redirect()->route('setting.roles.index')->with('error', 'Roles are fixed system roles and cannot be added from this page.');
+        }
         $request->validate([
             'name' => 'required',
         ]);

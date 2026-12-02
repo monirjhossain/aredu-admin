@@ -37,8 +37,8 @@ class MyProfileController extends Controller
         DB::beginTransaction();
         try {
             $user = User::findOrFail($user_id);
-            $input = $request->all();
-            $user->fill($input)->save();
+            // only these fields: role, branch, status etc. must never come from the request
+            $user->fill($request->only(['name', 'email', 'mobile_no']))->save();
             DB::commit();
             return redirect()->route('my-profile.index')->with('success', 'Successfully Updated');
         } catch (\Throwable $th) {
@@ -93,7 +93,7 @@ class MyProfileController extends Controller
     {
         $request->validate([
             'current_password' => ['required', new MatchOldPassword],
-            'new_password' => ['required'],
+            'new_password' => ['required', 'string', 'min:8'],
             'new_confirm_password' => ['same:new_password'],
         ]);
         User::find(auth()->user()->id)->update(['password' => $request->new_password]);

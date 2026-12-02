@@ -31,6 +31,18 @@
          <span class="text-dark flex-root font-weight-bolder font-size-h6">{{ $userManagement->email}}</span>
       </div>
       <div class="d-flex mb-3">
+         <span class="text-dark-100 flex-root font-weight-bold font-size-h6">Role:</span>
+         <span class="text-dark flex-root font-weight-bolder font-size-h6">{{ $userManagement->role->user_type ?? 'No role' }}</span>
+      </div>
+      <div class="d-flex mb-3">
+         <span class="text-dark-100 flex-root font-weight-bold font-size-h6">Branch:</span>
+         <span class="text-dark flex-root font-weight-bolder font-size-h6">{{ $userManagement->branchInfo->name ?? '-' }}</span>
+      </div>
+      <div class="d-flex mb-3">
+         <span class="text-dark-100 flex-root font-weight-bold font-size-h6">Status:</span>
+         <span class="text-dark flex-root font-weight-bolder font-size-h6">{{ $userManagement->isActive() ? 'Active' : 'Disabled' }}</span>
+      </div>
+      <div class="d-flex mb-3">
          <span class="text-dark-100 flex-root font-weight-bold font-size-h6">Profile Picture:</span>
          <span class="text-dark flex-root font-weight-bolder font-size-h6">
                @if($userManagement->profile_pic != NULL)

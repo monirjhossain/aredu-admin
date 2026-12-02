@@ -4,7 +4,6 @@
 <form action="{{ route('user-management.update', $user->id) }}" method="POST" enctype="multipart/form-data">
     @csrf
     @method('PUT')
-    <input type="hidden" name="id" value="{{$user->id}}">
         <div class="card card-custom">
             <div class="card-header flex-wrap py-5">
                 <div class="card-title">
