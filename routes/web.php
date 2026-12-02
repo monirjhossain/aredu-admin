@@ -118,19 +118,22 @@ Route::middleware('auth')->group(function () {
     Route::resource('task', TaskController::class);
     Route::resource('category', CategoryController::class)->middleware('content.access');
     Route::resource('tag', TagController::class)->middleware('content.access');
-    Route::resource('inquiries', InquiryController::class);
+    // Applicant data (inquiries, applications, QR codes): roles in config/access.php (inquiry_role_ids)
+    Route::middleware('inquiry.access')->group(function () {
+        Route::resource('inquiries', InquiryController::class);
+        Route::get('application-qr-codes', [InquiryController::class, 'applicationQrCodes'])->name('application-qr-codes');
+        Route::get('application-qr-codes/{branch}', [InquiryController::class, 'applicationQr'])->name('application-qr-codes.show');
+        Route::get('inquiry-qr-codes/{type}', [InquiryController::class, 'courseQrCodes'])
+            ->where('type', 'csca|chinese-basic-language-course|english-spoken-course')
+            ->name('inquiry-qr-codes');
+        Route::get('inquiry-qr-codes/{type}/{branch}', [InquiryController::class, 'courseQr'])
+            ->where('type', 'csca|chinese-basic-language-course|english-spoken-course')
+            ->name('inquiry-qr-codes.show');
+        Route::post('inquiries/{inquiry}/convert-to-student', [InquiryController::class, 'convertToStudent'])
+            ->name('inquiries.convert-to-student');
+    });
     Route::post('campaigns/{campaign}/claims/{claim}/mark', [CampaignController::class, 'markClaim'])->name('campaigns.claims.mark');
     Route::resource('campaigns', CampaignController::class)->except(['destroy']);
-    Route::get('application-qr-codes', [InquiryController::class, 'applicationQrCodes'])->name('application-qr-codes');
-    Route::get('application-qr-codes/{branch}', [InquiryController::class, 'applicationQr'])->name('application-qr-codes.show');
-    Route::get('inquiry-qr-codes/{type}', [InquiryController::class, 'courseQrCodes'])
-        ->where('type', 'csca|chinese-basic-language-course|english-spoken-course')
-        ->name('inquiry-qr-codes');
-    Route::get('inquiry-qr-codes/{type}/{branch}', [InquiryController::class, 'courseQr'])
-        ->where('type', 'csca|chinese-basic-language-course|english-spoken-course')
-        ->name('inquiry-qr-codes.show');
-    Route::post('inquiries/{inquiry}/convert-to-student', [InquiryController::class, 'convertToStudent'])
-        ->name('inquiries.convert-to-student');
     Route::get('students/suggest-file-id', [StudentController::class, 'suggestFileId'])
         ->name('students.suggest-file-id');
     Route::patch('students/{student}/office-status', [StudentController::class, 'updateOfficeStatus'])

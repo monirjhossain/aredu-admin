@@ -310,7 +310,7 @@
                 </li>
                 @endif
 
-                @if(auth()->check())
+                @if(auth()->check() && in_array(auth()->user()->role_id, config('access.inquiry_role_ids', [])))
                 <li class="menu-item {{ request()->is('inquiries') ? 'menu-item-open' : '' }} {{ request()->is('inquiries/*') ? 'menu-item-open' : '' }} {{ request()->is('application-qr-codes') || request()->is('application-qr-codes/*') ? 'menu-item-open' : '' }}"
                     aria-haspopup="true" data-menu-toggle="hover">
                     <a href="javascript:;" class="menu-link menu-toggle">

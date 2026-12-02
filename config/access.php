@@ -21,6 +21,11 @@ return [
     // home content and about content: full management
     'content_manage_role_ids' => [1, 2, 3, 7],
 
+    // Inquiries / applications (applicant personal data): list, create, edit, QR codes,
+    // convert to student. Branch Manager and Counselor are further limited to their branch
+    // inside InquiryController. Account (5) handles application fees and conversions.
+    'inquiry_role_ids' => [1, 2, 3, 4, 5, 8],
+
     // Read-only access for staff roles, only for the post types listed below
     // (staff open universities from the dashboard and from student applications)
     'content_view_role_ids' => [1, 2, 3, 4, 5, 6, 7, 8],
