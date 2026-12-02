@@ -39,7 +39,45 @@ class Post extends Model
         'status',
     ];
 
-    protected $appends = ['image_url', 'linked_scholarships'];
+    protected $appends = ['image_url', 'logo_url', 'gallery_images', 'linked_scholarships'];
+
+    /** Public URL of an uploaded file path (absolute URLs are kept as they are). */
+    public static function mediaUrl($path)
+    {
+        if (empty($path)) {
+            return null;
+        }
+
+        if (preg_match('#^https?://#i', $path)) {
+            return $path;
+        }
+
+        return rtrim(config('app.url'), '/') . '/' . ltrim($path, '/');
+    }
+
+    /** University logo (shown next to the name). Null until posts.logo exists / is set. */
+    public function getLogoUrlAttribute()
+    {
+        return static::mediaUrl($this->attributes['logo'] ?? null);
+    }
+
+    /** Extra university photos as [{id, url}]; only filled when the images relation is loaded. */
+    public function getGalleryImagesAttribute()
+    {
+        if (!$this->relationLoaded('images')) {
+            return [];
+        }
+
+        return $this->getRelation('images')
+            ->map(fn ($img) => ['id' => $img->id, 'url' => $img->url])
+            ->values()
+            ->all();
+    }
+
+    public function images()
+    {
+        return $this->hasMany(PostImage::class, 'post_id')->orderBy('sort_order')->orderBy('id');
+    }
 
     public function getImageUrlAttribute()
     {

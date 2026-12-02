@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\API\BaseController;
 use App\Models\Post\Post;
+use App\Models\Post\PostImage;
 use App\Support\ApiCache;
 use App\Support\PublicContent;
 use Illuminate\Http\Request;
@@ -117,6 +118,12 @@ class PostController extends BaseController
                 'subjects:id,name',
                 'postMetas',
             ]);
+
+            // University gallery: exposed as gallery_images [{id, url}] only (not the raw rows)
+            if ($post->post_type === 'university' && PostImage::tableReady()) {
+                $post->load('images');
+                $post->makeHidden('images');
+            }
 
             return ['post' => PublicContent::sanitizePost($post)];
         });

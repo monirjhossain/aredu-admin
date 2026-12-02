@@ -95,6 +95,7 @@
                                             </div>
                                         </div>
                                         @endif
+                                        @include('admin.post._university_images')
                                         @include('admin.post._university_scholarships')
                                         @if ($type == 'scholarship')
                                         <div class="form-group">
@@ -186,7 +187,7 @@
                                                 </div>
                                                 <div class="col-9">
                                                     <div class="form-group">
-                                                        <label class="control-label">Featured Image</label>
+                                                        <label class="control-label">{{ $type == 'university' ? 'Cover Image' : 'Featured Image' }}</label>
                                                         <input class="form-control @error('image') is-invalid @enderror" type="file" name="image" onchange="loadFile(event,'postImg')"/>
                                                         @error('image')
                                                         <span class="invalid-feedback" role="alert">

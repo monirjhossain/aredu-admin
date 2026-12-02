@@ -26,6 +26,13 @@ class PostRequest extends FormRequest
             // Scholarships linked from the university form (ids are re-checked against real scholarship posts)
             'university_scholarships' => 'nullable|array',
             'university_scholarships.*' => 'integer',
+            // University logo (next to the name on the site) and extra photos
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_logo' => 'nullable|boolean',
+            'gallery_images' => 'nullable|array|max:10',
+            'gallery_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_gallery_images' => 'nullable|array',
+            'remove_gallery_images.*' => 'integer',
         ];
 
         if ($this->isScholarship()) {
@@ -78,6 +85,8 @@ class PostRequest extends FormRequest
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
+            $this->checkGalleryTotal($validator);
+
             if ($this->isScholarship()) {
                 $regular = $this->input('meta.regular_rmb');
                 $discount = $this->input('meta.discount_rmb');
@@ -95,6 +104,28 @@ class PostRequest extends FormRequest
                 $validator->errors()->add('meta.deadline', 'The Deadline must be today or a future date.');
             }
         });
+    }
+
+    /** A university keeps at most 30 extra photos (existing - removed + new). */
+    private function checkGalleryTotal($validator)
+    {
+        if ($this->input('post_type') !== 'university' || !$this->hasFile('gallery_images')) {
+            return;
+        }
+
+        $route = $this->route();
+        $id = $route ? collect($route->parameters())->first() : null;
+        $existing = 0;
+        if ($id && \App\Models\Post\PostImage::tableReady()) {
+            $existing = \App\Models\Post\PostImage::where('post_id', $id)
+                ->whereNotIn('id', array_map('intval', (array) $this->input('remove_gallery_images', [])))
+                ->count();
+        }
+
+        $new = count((array) $this->file('gallery_images'));
+        if ($existing + $new > 30) {
+            $validator->errors()->add('gallery_images', 'A university can have at most 30 images (it has ' . $existing . ' now).');
+        }
     }
 
     private function isScholarship()
@@ -161,6 +192,12 @@ class PostRequest extends FormRequest
             // 'lesson.demo.regex' => __('support_only_vimeo_url'),
             'image.mimes' => 'The Featured Image must be a JPG, PNG or WEBP file.',
             'image.max' => 'The Featured Image may not be larger than 2 MB.',
+            'logo.mimes' => 'The Logo must be a JPG, PNG or WEBP file.',
+            'logo.max' => 'The Logo may not be larger than 2 MB.',
+            'gallery_images.max' => 'You can upload at most 10 university images at a time.',
+            'gallery_images.*.image' => 'Every university image must be an image file.',
+            'gallery_images.*.mimes' => 'University images must be JPG, PNG or WEBP files.',
+            'gallery_images.*.max' => 'Each university image may not be larger than 2 MB.',
             'meta.coverage.required' => 'Please select a Coverage.',
             'meta.city.required' => 'Please select a City, Province.',
             'meta.degree.required' => 'Please select a Degree.',

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Http\Requests\Post\PostRequest;
 use App\Models\Post\Post;
+use App\Models\Post\PostImage;
 use App\Models\Post\PostMeta;
 use App\Models\Subject;
 use App\Models\Tag;
@@ -17,6 +18,12 @@ use Illuminate\Support\Facades\File;
 
 class PostController extends Controller
 {
+    /** @var string[] files written during this request (removed again if the save fails) */
+    private array $newMediaFiles = [];
+
+    /** @var string[] files replaced or removed by this request (deleted once the save succeeded) */
+    private array $oldMediaFiles = [];
+
     /**
      * Map admin URL prefix → post_type / labels.
      *
@@ -158,6 +165,7 @@ class PostController extends Controller
 
             if ($request->post_type == 'university') {
                 $post->subjects()->attach($request->subjects);
+                $this->saveUniversityMedia($request, $post);
             }
             $post->tags()->attach($request->tags);
             $post->categories()->attach($request->categories);
@@ -186,6 +194,7 @@ class PostController extends Controller
             return redirect()->back()->with('success', 'Successfully Added');
         } catch (\Throwable $th) {
             DB::rollback();
+            $this->discardNewMedia();
             return redirect()->back()->with('error', 'Operation Failed: ' . $th->getMessage());
         }
     }
@@ -207,6 +216,9 @@ class PostController extends Controller
         $cfg = $this->contentTypeConfig();
         $data['post'] = Post::with('postMetas')->findOrFail($id);
         ContentAccess::authorize(Auth::user(), true, $cfg['type'], $data['post']->post_type);
+        if ($data['post']->post_type === 'university' && PostImage::tableReady()) {
+            $data['post']->load('images');
+        }
         $data['title'] = $cfg['label'] . ' Edit';
         $data['type'] = $cfg['type'];
         $data['url'] = $cfg['url'];
@@ -259,6 +271,7 @@ class PostController extends Controller
 
             if ($request->post_type == 'university') {
                 $post->subjects()->sync($request->subjects);
+                $this->saveUniversityMedia($request, $post);
             }
             $post->tags()->sync($request->tags);
             $post->categories()->sync($request->categories);
@@ -290,9 +303,11 @@ class PostController extends Controller
                 }
             }
             \App\Support\PublicContent::forgetCaches();
+            $this->deleteReplacedMedia();
             return redirect()->back()->with('success', 'Successfully Updated');
         } catch (\Throwable $th) {
             DB::rollback();
+            $this->discardNewMedia();
             return redirect()->back()->with('error', 'Operation Failed: ' . $th->getMessage());
         }
     }
@@ -316,6 +331,7 @@ class PostController extends Controller
             return redirect()->back()->with('success', 'Successfully Deleted');
         } catch (\Throwable $th) {
             DB::rollback();
+            $this->discardNewMedia();
             return redirect()->back()->with('error', 'Operation Failed: ' . $th->getMessage());
         }
     }
@@ -345,6 +361,93 @@ class PostController extends Controller
             ['meta_key' => 'universities'],
             ['meta_value' => (string) count($ids)]
         );
+    }
+
+    /**
+     * University logo + extra photos (the cover photo stays the normal "image" field).
+     * Files are written to uploads/posts; replaced/removed files are only deleted after
+     * the database transaction succeeded, new files are removed again if it fails.
+     */
+    private function saveUniversityMedia(Request $request, Post $post): void
+    {
+        if ($post->post_type !== 'university') {
+            return;
+        }
+
+        $wantsLogoChange = $request->hasFile('logo') || $request->boolean('remove_logo');
+        if ($wantsLogoChange) {
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('posts', 'logo')) {
+                throw new \RuntimeException('Run the database migrations first (posts.logo is missing).');
+            }
+            if ($request->hasFile('logo')) {
+                if ($post->logo) {
+                    $this->oldMediaFiles[] = $post->logo;
+                }
+                $post->logo = $this->storeMediaFile($request->file('logo'), 'logo_' . $post->id);
+            } elseif ($post->logo) {
+                $this->oldMediaFiles[] = $post->logo;
+                $post->logo = null;
+            }
+            $post->save();
+        }
+
+        $removeIds = array_values(array_filter(array_map('intval', (array) $request->input('remove_gallery_images', []))));
+        $hasNewImages = $request->hasFile('gallery_images');
+        if (($removeIds || $hasNewImages) && !PostImage::tableReady()) {
+            throw new \RuntimeException('Run the database migrations first (post_images is missing).');
+        }
+
+        if ($removeIds) {
+            foreach (PostImage::where('post_id', $post->id)->whereIn('id', $removeIds)->get() as $row) {
+                $this->oldMediaFiles[] = $row->path;
+                $row->delete();
+            }
+        }
+
+        if ($hasNewImages) {
+            $order = (int) PostImage::where('post_id', $post->id)->max('sort_order');
+            foreach ((array) $request->file('gallery_images') as $i => $file) {
+                PostImage::create([
+                    'post_id' => $post->id,
+                    'path' => $this->storeMediaFile($file, 'gallery_' . $post->id . '_' . $i),
+                    'sort_order' => ++$order,
+                ]);
+            }
+        }
+    }
+
+    private function storeMediaFile($file, string $prefix): string
+    {
+        $name = $prefix . '_' . time() . '_' . \Illuminate\Support\Str::random(6) . '.' . $file->extension();
+        $file->move(public_path('uploads/posts'), $name);
+        $path = 'uploads/posts/' . $name;
+        $this->newMediaFiles[] = $path;
+
+        return $path;
+    }
+
+    /** Save failed: remove the files written during this request. */
+    private function discardNewMedia(): void
+    {
+        $this->deleteMediaFiles($this->newMediaFiles);
+        $this->newMediaFiles = [];
+        $this->oldMediaFiles = [];
+    }
+
+    /** Save succeeded: remove the files that were replaced or removed. */
+    private function deleteReplacedMedia(): void
+    {
+        $this->deleteMediaFiles($this->oldMediaFiles);
+        $this->oldMediaFiles = [];
+    }
+
+    private function deleteMediaFiles(array $paths): void
+    {
+        foreach ($paths as $path) {
+            if (is_string($path) && strpos($path, 'uploads/posts/') === 0 && strpos($path, '..') === false && is_file(public_path($path))) {
+                @unlink(public_path($path));
+            }
+        }
     }
 
     /** Linking scholarships from a university page needs the same rights as editing scholarships. */

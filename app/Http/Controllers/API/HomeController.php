@@ -125,6 +125,7 @@ class HomeController extends BaseController
             'post_content' => $post->post_content,
             'image' => $post->image,
             'image_url' => $post->image_url,
+            'logo_url' => $post->logo_url,
             'categories' => $post->categories,
             'tags' => $post->tags,
             'city' => $city,
