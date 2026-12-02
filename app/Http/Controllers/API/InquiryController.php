@@ -46,6 +46,10 @@ class InquiryController extends BaseController
                 $payload['branch_id'] = (int) $request->input('branch_id');
             }
 
+            if ($request->filled('scholarship_id') && Schema::hasColumn('inquiries', 'scholarship_id')) {
+                $payload['scholarship_id'] = (int) $request->input('scholarship_id');
+            }
+
             $payload = array_filter($payload, function ($value) {
                 return $value !== null && $value !== '';
             });

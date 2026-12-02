@@ -71,6 +71,17 @@
                             @endforeach
                         </select>
                     </div>
+                    <div class="col-md-4 col-lg-3 mb-3 mb-md-0">
+                        <label class="font-weight-bold mb-2 d-block" for="scholarshipFilter">Scholarship</label>
+                        <select class="form-control form-control-sm" id="scholarshipFilter">
+                            <option value="">All Scholarships</option>
+                            @foreach ($scholarships as $scholarship)
+                                <option value="{{ $scholarship->id }}" {{ (string) request('scholarship_id') === (string) $scholarship->id ? 'selected' : '' }}>
+                                    {{ $scholarship->post_title }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
             </div>
 
@@ -82,6 +93,7 @@
                                 <th style="width: 50px;">#</th>
                                 <th>Tracking ID</th>
                                 <th>Type</th>
+                                <th>Scholarship</th>
                                 <th>Branch</th>
                                 <th>Name</th>
                                 <th>Mobile</th>
@@ -113,6 +125,13 @@
                                     @endif
                                 </td>
                                 <td><span class="text-muted font-size-sm">{{ $inquiry->type ?? '—' }}</span></td>
+                                <td>
+                                    @if ($inquiry->scholarship)
+                                        <a href="{{ route('inquiries.index', ['scholarship_id' => $inquiry->scholarship_id]) }}" class="font-size-sm">{{ $inquiry->scholarship->post_title }}</a>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </td>
                                 <td>{{ optional($inquiry->branchInfo)->name ?? '—' }}</td>
                                 <td class="font-weight-bold">
                                     {{ $inquiry->full_name }}
@@ -244,10 +263,17 @@
             url.searchParams.delete('type');
         }
 
+        var scholarship = $('#scholarshipFilter').val();
+        if (scholarship) {
+            url.searchParams.set('scholarship_id', scholarship);
+        } else {
+            url.searchParams.delete('scholarship_id');
+        }
+
         return url.toString();
     }
 
-    $('#branchFilter, #typeFilter').on('change', function() {
+    $('#branchFilter, #typeFilter, #scholarshipFilter').on('change', function() {
         window.location.href = inquiryListUrl();
     });
 

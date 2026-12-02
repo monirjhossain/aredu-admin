@@ -66,13 +66,17 @@ class InquiryController extends Controller
         $branchId = InquiryBranchAccess::resolveBranchFilter($currentUser, $request->input('branch_id'));
         $canManageAnyBranch = InquiryBranchAccess::canManageAnyBranch($currentUser);
 
-        $inquiries = Inquiry::with(['student', 'branchInfo'])
+        $inquiries = Inquiry::with(['student', 'branchInfo', 'scholarship:id,post_title'])
             ->orderBy('created_at', 'DESC');
 
         InquiryBranchAccess::applyListScope($inquiries, $currentUser, $branchId);
 
         if ($request->filled('type')) {
             $inquiries->where('type', $request->input('type'));
+        }
+
+        if ($request->filled('scholarship_id')) {
+            $inquiries->where('scholarship_id', $request->input('scholarship_id'));
         }
 
         if ($request->input('export') === 'yes') {
@@ -96,7 +100,12 @@ class InquiryController extends Controller
             ? Branch::select('id', 'name')->orderBy('name')->get()
             : Branch::select('id', 'name')->where('id', $currentUser->branch)->orderBy('name')->get();
 
+        $scholarships = \App\Models\Post\Post::where('post_type', 'scholarship')
+            ->orderBy('post_title')
+            ->get(['id', 'post_title']);
+
         return view('admin.inquiries.index', compact(
+            'scholarships',
             'inquiries',
             'type',
             'branches',

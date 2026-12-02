@@ -136,6 +136,11 @@
                                         $scholarshipBadge = $isDraft ? 'badge-secondary' : ($isExpired ? 'badge-warning' : 'badge-primary');
                                     @endphp
                                     <span class="badge {{ $scholarshipBadge }}">{{ $scholarshipState }}</span>
+                                    <div class="mt-1">
+                                        <a href="{{ route('inquiries.index', ['scholarship_id' => $post->id]) }}" class="font-size-sm">
+                                            Applications: {{ $post->applications_count ?? 0 }}
+                                        </a>
+                                    </div>
                                 @else
                                     <span class="badge {{ $post->status == '1' ? 'badge-primary' : 'badge-danger' }}">
                                         {{ $post->status == '1' ? 'Active' : 'Deactive' }}

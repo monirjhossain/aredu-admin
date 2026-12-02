@@ -114,6 +114,14 @@ class Post extends Model
     {
         return $this->belongsToMany(Post::class, 'scholarship_university', 'scholarship_id', 'university_id');
     }
+
+    /**
+     * Inquiries/applications submitted for this scholarship.
+     */
+    public function applications()
+    {
+        return $this->hasMany(\App\Models\Inquiry\Inquiry::class, 'scholarship_id');
+    }
     public function getMeta($key, $default = null)
     {
         $meta = $this->postMetas->firstWhere('meta_key', $key);

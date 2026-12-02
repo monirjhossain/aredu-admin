@@ -26,7 +26,36 @@ class WebsiteInquiryRequest extends FormRequest
             'oppurtunity' => 'nullable|string|max:50',
             'branch_id' => 'nullable|integer|exists:branches,id',
             'type' => 'nullable|string|max:255',
+            'scholarship_id' => 'nullable|integer|exists:posts,id',
         ];
+    }
+
+    /**
+     * A scholarship application must target an open scholarship:
+     * post_type = scholarship, visible (status null or 1), deadline not passed.
+     */
+    public function withValidator($validator)
+    {
+        $validator->after(function ($validator) {
+            if (!$this->filled('scholarship_id')) {
+                return;
+            }
+
+            $scholarship = \App\Models\Post\Post::find($this->input('scholarship_id'));
+
+            if (!$scholarship || $scholarship->post_type !== 'scholarship') {
+                $validator->errors()->add('scholarship_id', 'The selected scholarship is not valid.');
+                return;
+            }
+
+            $visible = $scholarship->status === null || (int) $scholarship->status === 1;
+            $deadline = trim((string) $scholarship->getMeta('deadline', ''));
+            $expired = $deadline !== '' && $deadline < now()->toDateString();
+
+            if (!$visible || $expired) {
+                $validator->errors()->add('scholarship_id', 'This scholarship is closed for applications.');
+            }
+        });
     }
 
     public function attributes()

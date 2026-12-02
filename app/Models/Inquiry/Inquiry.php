@@ -47,6 +47,7 @@ class Inquiry extends Model
         'view',
         'user_id',
         'student_id',
+        'scholarship_id',
     ];
 
     protected $appends = ['full_name'];
@@ -57,6 +58,14 @@ class Inquiry extends Model
     public function student()
     {
         return $this->belongsTo(Student::class);
+    }
+
+    /**
+     * Scholarship the applicant applied for (null for normal inquiries).
+     */
+    public function scholarship()
+    {
+        return $this->belongsTo(\App\Models\Post\Post::class, 'scholarship_id');
     }
 
     public function branchInfo()

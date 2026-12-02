@@ -82,7 +82,9 @@ class PostController extends Controller
             $data['subjects'] = Subject::all();
         }
 
-        $data['posts'] = $posts->with(['user', 'categories', 'subjects', 'postMetas'])->paginate(20);
+        $data['posts'] = $posts->with(['user', 'categories', 'subjects', 'postMetas'])
+            ->withCount('applications')
+            ->paginate(20);
 
         return view('admin.post.index')->with($data);
     }
