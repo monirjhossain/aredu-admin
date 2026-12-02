@@ -101,20 +101,23 @@ Route::middleware('auth')->group(function () {
         Route::resource('scholarships', PostController::class);
     });
     Route::resource('videos', PostController::class);
-    Route::get('video-gallery', [WebsiteVideoController::class, 'index'])->name('video-gallery.index');
-    Route::get('video-gallery/create', [WebsiteVideoController::class, 'create'])->name('video-gallery.create');
-    Route::post('video-gallery', [WebsiteVideoController::class, 'store'])->name('video-gallery.store');
-    Route::get('video-gallery/{website_video}/edit', [WebsiteVideoController::class, 'edit'])->name('video-gallery.edit');
-    Route::put('video-gallery/{website_video}', [WebsiteVideoController::class, 'update'])->name('video-gallery.update');
-    Route::delete('video-gallery/{website_video}', [WebsiteVideoController::class, 'destroy'])->name('video-gallery.destroy');
-    Route::get('home-content', [WebsiteHomeController::class, 'edit'])->name('home-content.edit');
-    Route::put('home-content', [WebsiteHomeController::class, 'update'])->name('home-content.update');
-    Route::get('about-content', [WebsiteAboutController::class, 'edit'])->name('about-content.edit');
-    Route::put('about-content', [WebsiteAboutController::class, 'update'])->name('about-content.update');
+    // Website content management: roles in config/access.php (content_manage_role_ids)
+    Route::middleware('content.access')->group(function () {
+        Route::get('video-gallery', [WebsiteVideoController::class, 'index'])->name('video-gallery.index');
+        Route::get('video-gallery/create', [WebsiteVideoController::class, 'create'])->name('video-gallery.create');
+        Route::post('video-gallery', [WebsiteVideoController::class, 'store'])->name('video-gallery.store');
+        Route::get('video-gallery/{website_video}/edit', [WebsiteVideoController::class, 'edit'])->name('video-gallery.edit');
+        Route::put('video-gallery/{website_video}', [WebsiteVideoController::class, 'update'])->name('video-gallery.update');
+        Route::delete('video-gallery/{website_video}', [WebsiteVideoController::class, 'destroy'])->name('video-gallery.destroy');
+        Route::get('home-content', [WebsiteHomeController::class, 'edit'])->name('home-content.edit');
+        Route::put('home-content', [WebsiteHomeController::class, 'update'])->name('home-content.update');
+        Route::get('about-content', [WebsiteAboutController::class, 'edit'])->name('about-content.edit');
+        Route::put('about-content', [WebsiteAboutController::class, 'update'])->name('about-content.update');
+    });
     Route::resource('todo', TodoController::class);
     Route::resource('task', TaskController::class);
-    Route::resource('category', CategoryController::class);
-    Route::resource('tag', TagController::class);
+    Route::resource('category', CategoryController::class)->middleware('content.access');
+    Route::resource('tag', TagController::class)->middleware('content.access');
     Route::resource('inquiries', InquiryController::class);
     Route::post('campaigns/{campaign}/claims/{claim}/mark', [CampaignController::class, 'markClaim'])->name('campaigns.claims.mark');
     Route::resource('campaigns', CampaignController::class)->except(['destroy']);

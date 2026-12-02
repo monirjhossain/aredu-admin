@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Http\Controllers\API;
 
@@ -223,13 +223,19 @@ class HomeController extends BaseController
     private function safeServices($limit)
     {
         try {
-            return Post::query()
+            $query = Post::query()
                 ->with(['postMetas'])
                 ->where('post_type', 'service')
                 ->orderByDesc('id')
-                ->limit($limit)
+                ->limit($limit);
+            // Same visibility rule as /posts: hide draft/inactive services
+            \App\Support\PublicContent::scopeActive($query);
+
+            return $query
                 ->get()
                 ->map(function ($post) {
+                    // Clean the HTML body and drop sensitive metas (the site renders content with v-html)
+                    $post = \App\Support\PublicContent::sanitizePost($post);
                     $metas = [];
                     foreach ($post->postMetas as $meta) {
                         $metas[$meta->meta_key] = $meta->meta_value;

@@ -83,9 +83,11 @@
                 <a href="javascript:;" onclick="submitDetailsForm('yes')" class="btn btn-primary mr-1">
                     <i class="la la-print"></i> Print
                 </a>
+                @if ($canManage ?? true)
                 <a href="{{ route($url . '.create') }}" class="btn btn-primary mr-1">
                     <i class="la la-plus"></i> Create {{ $type }}
                 </a>
+                @endif
                 <button type="button" onclick="getSmsTemplate(0)" class="btn btn-primary messageModal mr-1"
                     data-toggle="modal" data-target="#exampleModalLong">
                     <i class="fas fa-envelope" title="message"></i>
@@ -211,12 +213,15 @@
                                 <a href="{{ route($url . '.show', $post->id) }}" class="btn btn-sm btn-success mr-1">
                                     <i class="fas fa-eye"></i>
                                 </a>
+                                @if ($canManage ?? true)
                                 <a href="{{ route($url . '.edit', $post->id) }}" class="btn btn-sm btn-primary mr-1">
                                     <i class="fas fa-edit"></i>
                                 </a>
+                                @endif
                                 <a href="{{ route($url . '.show', $post->id) }}" target="_blank" class="btn btn-sm btn-dark mr-1">
                                     <i class="fas fa-link"></i>
                                 </a>
+                                @if ($canManage ?? true)
                                 <form action="{{ route($url . '.destroy', $post->id) }}" class="d-inline-block" method="POST"
                                     onsubmit="return confirm('Delete this {{ $type }}?');">
                                     @method('DELETE')
@@ -225,6 +230,7 @@
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
+                                @endif
                             </td>
                         </tr>
                     @empty
