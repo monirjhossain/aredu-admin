@@ -44,7 +44,8 @@ class TodoController extends Controller
         $data['user_id'] = Auth::user()->id;
         DB::beginTransaction();
         try {
-            $todo = Todo::findOrFail($id);
+            // Only the owner can change their own to-do (others get "Oparation Failed")
+            $todo = Todo::where('user_id', Auth::id())->findOrFail($id);
             $input = $request->all();
             $todo->fill($input)->save();
             DB::commit();
@@ -63,7 +64,7 @@ class TodoController extends Controller
     public function destroy(Request $request, $id)
     {
         try {
-            $todo = Todo::findOrFail($id);
+            $todo = Todo::where('user_id', Auth::id())->findOrFail($id);
             $todo->delete();
             return response()->json([
                 'success' => true,

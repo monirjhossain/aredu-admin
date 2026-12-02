@@ -61,6 +61,7 @@ class Kernel extends HttpKernel
         'scholarship.access' => \App\Http\Middleware\EnsureScholarshipAccess::class,
         'content.access' => \App\Http\Middleware\EnsureContentAccess::class,
         'inquiry.access' => \App\Http\Middleware\EnsureInquiryAccess::class,
+        'role.config' => \App\Http\Middleware\EnsureRoleConfig::class,
         'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,
         'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,

@@ -26,6 +26,12 @@ return [
     // inside InquiryController. Account (5) handles application fees and conversions.
     'inquiry_role_ids' => [1, 2, 3, 4, 5, 8],
 
+    // Student records (passport, contact, file details): same roles that see the Students menu
+    'student_role_ids' => [1, 2, 3, 4, 5, 6, 7, 8],
+
+    // Campaigns: same roles that see the Campaigns menu
+    'campaign_role_ids' => [1, 2, 3, 6],
+
     // Read-only access for staff roles, only for the post types listed below
     // (staff open universities from the dashboard and from student applications)
     'content_view_role_ids' => [1, 2, 3, 4, 5, 6, 7, 8],

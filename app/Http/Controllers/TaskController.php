@@ -69,7 +69,7 @@ class TaskController extends Controller
         $data['user_id'] = Auth::user()->id;
         DB::beginTransaction();
         try {
-            $todo = Task::findOrFail($id);
+            $todo = $this->findManageableTask($id);
             $input = $request->all();
             $todo->fill($input)->save();
             DB::commit();
@@ -88,7 +88,7 @@ class TaskController extends Controller
     public function destroy(Request $request, $id)
     {
         try {
-            $task = Task::findOrFail($id);
+            $task = $this->findManageableTask($id);
             $task->delete();
             return response()->json([
                 'success' => true,
@@ -101,5 +101,18 @@ class TaskController extends Controller
             ]);
         }
         return redirect()->route('user-management.index')->with('success', 'Deleted successfully');
+    }
+
+    /**
+     * Creator can change their own task; Super Admin and Admin can change any task.
+     */
+    private function findManageableTask($id)
+    {
+        $query = Task::query();
+        if (!in_array((int) Auth::user()->role_id, [1, 2], true)) {
+            $query->where('user_id', Auth::id());
+        }
+
+        return $query->findOrFail($id);
     }
 }

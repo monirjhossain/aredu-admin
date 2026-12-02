@@ -132,21 +132,27 @@ Route::middleware('auth')->group(function () {
         Route::post('inquiries/{inquiry}/convert-to-student', [InquiryController::class, 'convertToStudent'])
             ->name('inquiries.convert-to-student');
     });
-    Route::post('campaigns/{campaign}/claims/{claim}/mark', [CampaignController::class, 'markClaim'])->name('campaigns.claims.mark');
-    Route::resource('campaigns', CampaignController::class)->except(['destroy']);
-    Route::get('students/suggest-file-id', [StudentController::class, 'suggestFileId'])
-        ->name('students.suggest-file-id');
-    Route::patch('students/{student}/office-status', [StudentController::class, 'updateOfficeStatus'])
-        ->name('students.update-office-status');
-    Route::post('students/{student}/carry-over-intake', [StudentController::class, 'carryOverIntake'])
-        ->name('students.carry-over-intake');
-    Route::post('students/{student}/intake-attempt-notes', [StudentController::class, 'addIntakeAttemptNote'])
-        ->name('students.intake-attempt-notes.store');
-    Route::post('students/{student}/subjects', [StudentController::class, 'attachSubject'])
-        ->name('students.attach-subject');
-    Route::post('students/{student}/universities', [StudentController::class, 'attachUniversity'])
-        ->name('students.attach-university');
-    Route::resource('students', StudentController::class);
+    // Campaigns: roles in config/access.php (campaign_role_ids)
+    Route::middleware('role.config:campaign_role_ids')->group(function () {
+        Route::post('campaigns/{campaign}/claims/{claim}/mark', [CampaignController::class, 'markClaim'])->name('campaigns.claims.mark');
+        Route::resource('campaigns', CampaignController::class)->except(['destroy']);
+    });
+    // Student records: roles in config/access.php (student_role_ids)
+    Route::middleware('role.config:student_role_ids')->group(function () {
+        Route::get('students/suggest-file-id', [StudentController::class, 'suggestFileId'])
+            ->name('students.suggest-file-id');
+        Route::patch('students/{student}/office-status', [StudentController::class, 'updateOfficeStatus'])
+            ->name('students.update-office-status');
+        Route::post('students/{student}/carry-over-intake', [StudentController::class, 'carryOverIntake'])
+            ->name('students.carry-over-intake');
+        Route::post('students/{student}/intake-attempt-notes', [StudentController::class, 'addIntakeAttemptNote'])
+            ->name('students.intake-attempt-notes.store');
+        Route::post('students/{student}/subjects', [StudentController::class, 'attachSubject'])
+            ->name('students.attach-subject');
+        Route::post('students/{student}/universities', [StudentController::class, 'attachUniversity'])
+            ->name('students.attach-university');
+        Route::resource('students', StudentController::class);
+    });
     Route::resource('finance_entries', FinanceEntryController::class);
     Route::get('finance_entries-export', [FinanceEntryController::class, 'export'])->name('finance_entries.export');
 
