@@ -321,6 +321,7 @@ class PostController extends Controller
             : Post::where('post_type', 'university')->whereIn('id', $candidates)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         $post->linkedUniversities()->sync($ids);
+        Post::flushLinkedScholarshipMap();
 
         $post->postMetas()->updateOrCreate(
             ['meta_key' => 'universities'],

@@ -83,18 +83,9 @@ class PostController extends BaseController
                 });
             }
 
+            // Only universities linked to an active scholarship in admin (scholarship_university).
             if ($request->boolean('scholarship')) {
-                $posts->where(function ($q) {
-                    $q->whereHas('postMetas', function ($mq) {
-                        $mq->where('meta_key', 'scholarship')
-                            ->whereIn('meta_value', ['1', 'yes', 'true', 'Yes', 'True']);
-                    })
-                        ->orWhere('post_title', 'like', '%scholarship%')
-                        ->orWhere('post_content', 'like', '%scholarship%')
-                        ->orWhereHas('tags', function ($tq) {
-                            $tq->where('name', 'like', '%scholarship%');
-                        });
-                });
+                $posts->linkedToActiveScholarship();
             }
 
             $paginator = $posts->paginate($perPage);

@@ -11,6 +11,8 @@ use App\Models\Post\PostMeta;
 use App\Models\User;
 use App\Traits\ModelSearchAble;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -37,7 +39,7 @@ class Post extends Model
         'status',
     ];
 
-    protected $appends = ['image_url'];
+    protected $appends = ['image_url', 'linked_scholarships'];
 
     public function getImageUrlAttribute()
     {
@@ -126,5 +128,69 @@ class Post extends Model
     {
         $meta = $this->postMetas->firstWhere('meta_key', $key);
         return $meta ? $meta->meta_value : $default;
+    }
+
+    /**
+     * Universities that have at least one active scholarship linked in the admin.
+     * The only source for the "Scholarship available" flag on the public site.
+     */
+    public function scopeLinkedToActiveScholarship($query)
+    {
+        if (!Schema::hasTable('scholarship_university')) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereIn('posts.id', function ($q) {
+            $q->select('su.university_id')
+                ->from('scholarship_university as su')
+                ->join('posts as s', 's.id', '=', 'su.scholarship_id')
+                ->where('s.post_type', 'scholarship')
+                ->where(function ($sq) {
+                    $sq->where('s.status', 1)->orWhereNull('s.status');
+                })
+                ->whereNull('s.deleted_at');
+        });
+    }
+
+    /** Per-request cache of university id => active linked scholarships. */
+    private static $linkedScholarshipMap = null;
+
+    public static function flushLinkedScholarshipMap(): void
+    {
+        self::$linkedScholarshipMap = null;
+    }
+
+    /**
+     * [{id, title, slug}] of active scholarships linked to this university.
+     * Appended to university JSON so every public endpoint returns the same data.
+     */
+    public function getLinkedScholarshipsAttribute(): array
+    {
+        if ($this->post_type !== 'university' || !Schema::hasTable('scholarship_university')) {
+            return [];
+        }
+
+        if (self::$linkedScholarshipMap === null) {
+            self::$linkedScholarshipMap = [];
+            $rows = DB::table('scholarship_university as su')
+                ->join('posts as s', 's.id', '=', 'su.scholarship_id')
+                ->where('s.post_type', 'scholarship')
+                ->where(function ($q) {
+                    $q->where('s.status', 1)->orWhereNull('s.status');
+                })
+                ->whereNull('s.deleted_at')
+                ->orderBy('s.post_title')
+                ->get(['su.university_id', 's.id', 's.post_title', 's.post_name']);
+
+            foreach ($rows as $row) {
+                self::$linkedScholarshipMap[(int) $row->university_id][] = [
+                    'id' => (int) $row->id,
+                    'title' => $row->post_title,
+                    'slug' => $row->post_name,
+                ];
+            }
+        }
+
+        return self::$linkedScholarshipMap[(int) $this->id] ?? [];
     }
 }
