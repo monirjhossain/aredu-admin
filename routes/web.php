@@ -99,6 +99,7 @@ Route::middleware('auth')->group(function () {
     Route::get('scholarship-options', [ScholarshipFormOptionController::class, 'index'])->name('scholarship-options.index');
     Route::post('scholarship-options', [ScholarshipFormOptionController::class, 'store'])->name('scholarship-options.store');
     Route::delete('scholarship-options/{scholarship_option}', [ScholarshipFormOptionController::class, 'destroy'])->name('scholarship-options.destroy');
+    Route::post('scholarships/bulk-status', [PostController::class, 'bulkStatus'])->name('scholarships.bulk-status');
     Route::resource('scholarships', PostController::class);
     Route::resource('videos', PostController::class);
     Route::get('video-gallery', [WebsiteVideoController::class, 'index'])->name('video-gallery.index');

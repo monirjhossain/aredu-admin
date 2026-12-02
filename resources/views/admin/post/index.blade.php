@@ -2,7 +2,8 @@
 
 @php
     $isUniversity = ($type ?? '') === 'university';
-    $tableColspan = $isUniversity ? 10 : 8;
+    $isScholarship = ($type ?? '') === 'scholarship';
+    $tableColspan = ($isUniversity ? 10 : 8) + ($isScholarship ? 1 : 0);
 @endphp
 
 @section('content')
@@ -39,6 +40,39 @@
                             </select>
                         </div>
                     @endif
+                    @if ($isScholarship)
+                        @php
+                            $scholarshipFilterFields = [
+                                'degree' => ['label' => 'All degrees', 'options' => $scholarshipOptions['degree'] ?? []],
+                                'intake' => ['label' => 'All intakes', 'options' => $scholarshipOptions['intake'] ?? []],
+                                'coverage' => ['label' => 'All coverage', 'options' => $scholarshipOptions['coverage'] ?? []],
+                                'scholarship_type' => ['label' => 'All types', 'options' => $scholarshipOptions['scholarship_type'] ?? []],
+                            ];
+                            $scholarshipStates = ['active' => 'Active', 'expired' => 'Expired', 'draft' => 'Draft'];
+                        @endphp
+                        @foreach ($scholarshipFilterFields as $field => $filter)
+                            <div class="col-md-2 mb-2">
+                                <select class="form-control" name="{{ $field }}">
+                                    <option value="">{{ $filter['label'] }}</option>
+                                    @foreach ($filter['options'] as $option)
+                                        <option value="{{ $option }}" {{ (string) $request->input($field) === (string) $option ? 'selected' : '' }}>
+                                            {{ $option }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
+                        <div class="col-md-2 mb-2">
+                            <select class="form-control" name="state">
+                                <option value="">All status</option>
+                                @foreach ($scholarshipStates as $value => $label)
+                                    <option value="{{ $value }}" {{ $request->input('state') === $value ? 'selected' : '' }}>
+                                        {{ $label }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
                     <input id="print" type="hidden" name="print" value="no">
                 </div>
             </form>
@@ -60,10 +94,30 @@
         </div>
 
         <div class="card-body post-list-card-body">
+            @if ($isScholarship)
+                {{-- Row checkboxes below use form="bulkStatusForm", so this form must not wrap the table --}}
+                <form id="bulkStatusForm" action="{{ route('scholarships.bulk-status') }}" method="POST"
+                    class="form-inline mb-4"
+                    onsubmit="return confirm('Apply this status to the selected scholarships?');">
+                    @csrf
+                    <select name="action" class="form-control mr-2" required>
+                        <option value="">Bulk action...</option>
+                        <option value="publish">Publish selected</option>
+                        <option value="draft">Move selected to draft</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-primary">Apply</button>
+                    <span class="text-muted ml-3 font-size-sm">Select rows using the checkboxes first.</span>
+                </form>
+            @endif
             <div class="post-list-table-outer">
             <table class="table table-hover post-list-table mb-0">
                 <thead class="thead-light">
                     <tr>
+                        @if ($isScholarship)
+                            <th style="width: 40px">
+                                <input type="checkbox" id="selectAllScholarships" title="Select all on this page">
+                            </th>
+                        @endif
                         <th style="width: 40px">#</th>
                         <th style="width: 70px">Image</th>
                         <th class="post-list-th-title">Title</th>
@@ -83,6 +137,12 @@
                 <tbody>
                     @forelse ($posts as $post)
                         <tr>
+                            @if ($isScholarship)
+                                <td>
+                                    <input type="checkbox" name="ids[]" value="{{ $post->id }}" form="bulkStatusForm"
+                                        class="scholarship-row-check">
+                                </td>
+                            @endif
                             <td>{{ $post->id }}</td>
                             <td>
                                 @if($post->image)
@@ -198,6 +258,15 @@
             printInput.value = type === 'yes' ? 'yes' : 'no';
         }
         document.getElementById('searchForm').submit();
+    }
+
+    var selectAllScholarships = document.getElementById('selectAllScholarships');
+    if (selectAllScholarships) {
+        selectAllScholarships.addEventListener('change', function () {
+            document.querySelectorAll('.scholarship-row-check').forEach(function (cb) {
+                cb.checked = selectAllScholarships.checked;
+            });
+        });
     }
 </script>
 @endsection

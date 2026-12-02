@@ -82,9 +82,22 @@ class PostController extends Controller
             $data['subjects'] = Subject::all();
         }
 
+        if ($cfg['type'] === 'scholarship') {
+            $this->applyScholarshipFilters($posts, $request);
+
+            $data['scholarshipOptions'] = [
+                'degree' => \App\Models\ScholarshipFormOption::labels('degree'),
+                'intake' => \App\Models\ScholarshipFormOption::labels('intake'),
+                'coverage' => \App\Models\ScholarshipFormOption::labels('coverage'),
+                'scholarship_type' => \App\Models\ScholarshipFormOption::labels('scholarship_type'),
+            ];
+        }
+
+        // appends() keeps search/filter values when moving between pages
         $data['posts'] = $posts->with(['user', 'categories', 'subjects', 'postMetas'])
             ->withCount('applications')
-            ->paginate(20);
+            ->paginate(20)
+            ->appends($request->query());
 
         return view('admin.post.index')->with($data);
     }
@@ -286,6 +299,74 @@ class PostController extends Controller
             ['meta_key' => 'universities'],
             ['meta_value' => (string) count($ids)]
         );
+    }
+
+    /**
+     * Scholarship list filters: degree / intake / coverage / type (exact match)
+     * and state = active | expired | draft.
+     */
+    private function applyScholarshipFilters($query, Request $request)
+    {
+        $today = now()->toDateString();
+
+        foreach (['degree', 'intake', 'coverage', 'scholarship_type'] as $key) {
+            $value = trim((string) $request->input($key, ''));
+            if ($value !== '') {
+                $query->whereHas('postMetas', function ($m) use ($key, $value) {
+                    $m->where('meta_key', $key)->where('meta_value', $value);
+                });
+            }
+        }
+
+        $isVisible = function ($q) {
+            $q->whereNull('status')->orWhere('status', 1);
+        };
+
+        $hasExpiredDeadline = function ($q) use ($today) {
+            $q->whereHas('postMetas', function ($m) use ($today) {
+                $m->where('meta_key', 'deadline')
+                    ->where('meta_value', '!=', '')
+                    ->where('meta_value', '<', $today);
+            });
+        };
+
+        switch ($request->input('state')) {
+            case 'draft':
+                $query->whereNotNull('status')->where('status', '!=', 1);
+                break;
+            case 'expired':
+                $query->where($isVisible)->where($hasExpiredDeadline);
+                break;
+            case 'active':
+                $query->where($isVisible)->whereDoesntHave('postMetas', function ($m) use ($today) {
+                    $m->where('meta_key', 'deadline')
+                        ->where('meta_value', '!=', '')
+                        ->where('meta_value', '<', $today);
+                });
+                break;
+        }
+    }
+
+    /**
+     * Bulk publish / draft for selected scholarships only.
+     */
+    public function bulkStatus(Request $request)
+    {
+        $data = $request->validate([
+            'action' => 'required|in:publish,draft',
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ]);
+
+        $status = $data['action'] === 'publish' ? 1 : 0;
+
+        $updated = Post::where('post_type', 'scholarship')
+            ->whereIn('id', $data['ids'])
+            ->update(['status' => $status, 'updated_at' => now()]);
+
+        \App\Support\PublicContent::forgetCaches();
+
+        return redirect()->back()->with('success', "Updated {$updated} scholarship(s).");
     }
 
     public function exportSeeder()
