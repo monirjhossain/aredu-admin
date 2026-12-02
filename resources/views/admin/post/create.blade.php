@@ -68,6 +68,7 @@
                                             </div>
                                         </div>
                                         @endif
+                                        @include('admin.post._university_scholarships')
                                         @if ($type == 'scholarship')
                                         <div class="form-group">
                                             <label>Short description</label>

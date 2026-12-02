@@ -23,6 +23,9 @@ class PostRequest extends FormRequest
             // 'file' => 'required',
             // 'categories' =>  'required',
             // 'tags' =>  'required',
+            // Scholarships linked from the university form (ids are re-checked against real scholarship posts)
+            'university_scholarships' => 'nullable|array',
+            'university_scholarships.*' => 'integer',
         ];
 
         if ($this->isScholarship()) {

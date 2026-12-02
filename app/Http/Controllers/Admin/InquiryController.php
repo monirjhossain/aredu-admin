@@ -66,7 +66,15 @@ class InquiryController extends Controller
         $branchId = InquiryBranchAccess::resolveBranchFilter($currentUser, $request->input('branch_id'));
         $canManageAnyBranch = InquiryBranchAccess::canManageAnyBranch($currentUser);
 
-        $inquiries = Inquiry::with(['student', 'branchInfo', 'scholarship:id,post_title'])
+        $inquiries = Inquiry::with([
+            'student',
+            'branchInfo',
+            'scholarship:id,post_title',
+            // Program ID lives in the scholarship's metas; load only that key
+            'scholarship.postMetas' => function ($q) {
+                $q->where('meta_key', 'program_id');
+            },
+        ])
             ->orderBy('created_at', 'DESC');
 
         InquiryBranchAccess::applyListScope($inquiries, $currentUser, $branchId);
@@ -145,6 +153,7 @@ class InquiryController extends Controller
                 'Reference',
                 'Course',
                 'Scholarship',
+                'Program ID',
                 'University',
                 'Subject',
                 'Message',
@@ -175,6 +184,7 @@ class InquiryController extends Controller
                     $inquiry->reference,
                     $inquiry->course,
                     optional($inquiry->scholarship)->post_title,
+                    optional($inquiry->scholarship)->getMeta('program_id'),
                     $inquiry->university,
                     $inquiry->subject,
                     $inquiry->message,

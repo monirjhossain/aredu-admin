@@ -118,6 +118,14 @@ class Post extends Model
     }
 
     /**
+     * University posts only: scholarships linked to this university (same pivot, other direction).
+     */
+    public function universityScholarships()
+    {
+        return $this->belongsToMany(Post::class, 'scholarship_university', 'university_id', 'scholarship_id');
+    }
+
+    /**
      * Inquiries/applications submitted for this scholarship.
      */
     public function applications()

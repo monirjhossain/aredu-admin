@@ -94,6 +94,7 @@
                                 <th>Tracking ID</th>
                                 <th>Type</th>
                                 <th>Scholarship</th>
+                                <th>Program ID</th>
                                 <th>Branch</th>
                                 <th>Name</th>
                                 <th>Mobile</th>
@@ -136,6 +137,7 @@
                                         <span class="text-muted">—</span>
                                     @endif
                                 </td>
+                                <td>{{ optional($inquiry->scholarship)->getMeta('program_id') ?: '—' }}</td>
                                 <td>{{ optional($inquiry->branchInfo)->name ?? '—' }}</td>
                                 <td class="font-weight-bold">
                                     {{ $inquiry->full_name }}
@@ -197,7 +199,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="25" class="text-center py-10">
+                                <td colspan="26" class="text-center py-10">
                                     <span class="text-muted font-size-h6">No inquiries found for this branch.</span>
                                 </td>
                             </tr>

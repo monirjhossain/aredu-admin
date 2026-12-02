@@ -125,6 +125,11 @@ class PostController extends Controller
             $data['universityOptions'] = Post::where('post_type', 'university')->orderBy('post_title')->get(['id', 'post_title']);
         }
 
+        if ($cfg['type'] === 'university' && $this->canLinkScholarships()) {
+            $data['linkableScholarships'] = $this->linkableScholarships();
+            $data['selectedScholarshipIds'] = [];
+        }
+
         return view('admin.post.create')->with($data);
     }
 
@@ -159,6 +164,10 @@ class PostController extends Controller
 
             if ($request->post_type === 'scholarship') {
                 $this->syncScholarshipUniversities($post, $request->input('scholarship_universities', []));
+            }
+
+            if ($request->post_type === 'university' && $this->shouldSyncUniversityScholarships($request)) {
+                $this->syncUniversityScholarships($post, $request->input('university_scholarships', []));
             }
 
             if ($request->has('meta')) {
@@ -214,6 +223,11 @@ class PostController extends Controller
             $data['selectedUniversityIds'] = $data['post']->linkedUniversities()->pluck('posts.id')->all();
         }
 
+        if ($cfg['type'] === 'university' && $this->canLinkScholarships()) {
+            $data['linkableScholarships'] = $this->linkableScholarships();
+            $data['selectedScholarshipIds'] = $data['post']->universityScholarships()->pluck('posts.id')->all();
+        }
+
         return view('admin.post.edit')->with($data);
     }
 
@@ -251,6 +265,10 @@ class PostController extends Controller
 
             if ($request->post_type === 'scholarship') {
                 $this->syncScholarshipUniversities($post, $request->input('scholarship_universities', []));
+            }
+
+            if ($request->post_type === 'university' && $this->shouldSyncUniversityScholarships($request)) {
+                $this->syncUniversityScholarships($post, $request->input('university_scholarships', []));
             }
 
             if ($request->has('meta')) {
@@ -327,6 +345,62 @@ class PostController extends Controller
             ['meta_key' => 'universities'],
             ['meta_value' => (string) count($ids)]
         );
+    }
+
+    /** Linking scholarships from a university page needs the same rights as editing scholarships. */
+    private function canLinkScholarships(): bool
+    {
+        return ContentAccess::allows(Auth::user(), 'scholarship', true);
+    }
+
+    /**
+     * Only sync when the form really had the checklist (hidden marker) and the user may manage
+     * scholarships; any other form or role leaves the existing links alone.
+     */
+    private function shouldSyncUniversityScholarships(Request $request): bool
+    {
+        return $request->boolean('university_scholarships_submitted') && $this->canLinkScholarships();
+    }
+
+    private function linkableScholarships()
+    {
+        return Post::where('post_type', 'scholarship')
+            ->orderBy('post_title')
+            ->get(['id', 'post_title', 'status']);
+    }
+
+    /**
+     * Link a university to the selected scholarships (same pivot as the scholarship form) and
+     * refresh the `universities` count meta of every scholarship whose links changed.
+     */
+    private function syncUniversityScholarships(Post $university, $ids)
+    {
+        $candidates = collect((array) $ids)
+            ->filter(fn ($id) => ctype_digit((string) $id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        // Only real scholarship posts (protects against stale/tampered form data)
+        $ids = empty($candidates)
+            ? []
+            : Post::where('post_type', 'scholarship')->whereIn('id', $candidates)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $before = $university->universityScholarships()->pluck('posts.id')->map(fn ($id) => (int) $id)->all();
+        $university->universityScholarships()->sync($ids);
+        Post::flushLinkedScholarshipMap();
+
+        foreach (array_unique(array_merge($before, $ids)) as $scholarshipId) {
+            $scholarship = Post::where('post_type', 'scholarship')->find($scholarshipId);
+            if (!$scholarship) {
+                continue;
+            }
+            $scholarship->postMetas()->updateOrCreate(
+                ['meta_key' => 'universities'],
+                ['meta_value' => (string) DB::table('scholarship_university')->where('scholarship_id', $scholarshipId)->count()]
+            );
+        }
     }
 
     /**
