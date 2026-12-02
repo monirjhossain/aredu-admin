@@ -143,7 +143,7 @@ class ScholarshipController extends BaseController
     }
 
     /**
-     * Admin-linked universities first; otherwise city-matched, then scholarship-tagged ones.
+     * Admin-linked universities first; otherwise universities in the scholarship's city (used as "may apply" suggestions).
      *
      * @param  Post  $post
      * @return \Illuminate\Support\Collection
@@ -164,7 +164,7 @@ class ScholarshipController extends BaseController
             }
         }
 
-        // 2) Fallback: city-matched, then scholarship-tagged universities
+        // 2) Fallback: universities in the same city as the scholarship
         $city = trim((string) $post->getMeta('city', ''));
         $base = Post::query()
             ->with(['categories:id,name,slug', 'tags:id,name,slug', 'subjects:id,name', 'postMetas'])
@@ -188,20 +188,8 @@ class ScholarshipController extends BaseController
             }
         }
 
-        return $base
-            ->where(function ($q) {
-                $q->whereHas('postMetas', function ($mq) {
-                    $mq->where('meta_key', 'scholarship')
-                        ->whereIn('meta_value', ['1', 'yes', 'true', 'Yes', 'True']);
-                })
-                    ->orWhereHas('tags', function ($tq) {
-                        $tq->where('name', 'like', '%scholarship%');
-                    })
-                    ->orWhere('post_title', 'like', '%scholarship%');
-            })
-            ->orderByDesc('id')
-            ->limit(12)
-            ->get();
+        // No keyword guessing: a university is only "scholarship available" when admin links it.
+        return collect();
     }
 
     /**
