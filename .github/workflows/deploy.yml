@@ -1,11 +1,16 @@
 name: Deploy admin to cPanel
 
-# Push to main → FTP sync slim Laravel packet (no vendor/.env).
-# Also runnable manually from Actions → Run workflow.
+# Push to main → FTP upload of ONLY the files changed since the last
+# successful deploy (falls back to the full slim packet on the first run).
+# No vendor/.env is uploaded. Also runnable manually from Actions → Run workflow.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   deploy:
@@ -13,20 +18,60 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Build slim deploy folder
+      - name: Find last successful deploy commit
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          mkdir -p deploy_packet
-          for d in app bootstrap config database routes resources public; do
-            if [ -d "$d" ]; then
-              rsync -a --exclude 'uploads' --exclude 'hot' --exclude 'storage' "$d" deploy_packet/
-            fi
-          done
-          cp -f artisan composer.json deploy_packet/ 2>/dev/null || true
-          mkdir -p deploy_packet/storage/framework/{cache,sessions,views} deploy_packet/storage/logs deploy_packet/storage/app/public
-          touch deploy_packet/storage/logs/.gitkeep
+          SHA=$(gh run list --workflow deploy.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha' 2>/dev/null || true)
+          if [ -z "$SHA" ] || ! git cat-file -e "$SHA^{commit}" 2>/dev/null; then
+            SHA=""
+          fi
+          echo "base=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Last successful deploy commit: ${SHA:-none (full deploy)}"
 
-      - name: Deploy slim packet over FTP
+      - name: Build deploy folder (changed files only)
+        id: build
+        env:
+          BASE: ${{ steps.last.outputs.base }}
+        run: |
+          rm -rf deploy_packet
+          mkdir -p deploy_packet
+          if [ -z "$BASE" ]; then
+            echo "No previous successful deploy found: building full slim packet"
+            for d in app bootstrap config database routes resources public; do
+              if [ -d "$d" ]; then
+                rsync -a --exclude 'uploads' --exclude 'hot' --exclude 'storage' "$d" deploy_packet/
+              fi
+            done
+            cp -f artisan composer.json deploy_packet/ 2>/dev/null || true
+            mkdir -p deploy_packet/storage/framework/{cache,sessions,views} deploy_packet/storage/logs deploy_packet/storage/app/public
+            touch deploy_packet/storage/logs/.gitkeep
+          else
+            echo "Collecting files changed since $BASE"
+            git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- app bootstrap config database routes resources public artisan composer.json > changed.txt || true
+            COUNT=0
+            while IFS= read -r f; do
+              [ -z "$f" ] && continue
+              case "$f" in
+                */uploads/*|*/storage/*|*/hot) continue ;;
+              esac
+              mkdir -p "deploy_packet/$(dirname "$f")"
+              cp -f "$f" "deploy_packet/$f"
+              COUNT=$((COUNT + 1))
+            done < changed.txt
+            echo "Changed files to upload: $COUNT"
+          fi
+          COUNT=$(find deploy_packet -type f | wc -l)
+          echo "files=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "Files in deploy folder: $COUNT"
+
+      - name: Deploy changed files over FTP
+        if: steps.build.outputs.files != '0'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
