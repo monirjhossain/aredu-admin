@@ -49,6 +49,8 @@ jobs:
               fi
             done
             cp -f artisan composer.json deploy_packet/ 2>/dev/null || true
+            # Static TinyMCE plugin files (~170) are already on the live server; skip them to keep the packet small.
+            rm -rf deploy_packet/public/plugins/custom/tinymce
             mkdir -p deploy_packet/storage/framework/{cache,sessions,views} deploy_packet/storage/logs deploy_packet/storage/app/public
             touch deploy_packet/storage/logs/.gitkeep
           else
@@ -58,7 +60,7 @@ jobs:
             while IFS= read -r f; do
               [ -z "$f" ] && continue
               case "$f" in
-                */uploads/*|*/storage/*|*/hot) continue ;;
+                */uploads/*|*/storage/*|*/hot|public/plugins/custom/tinymce/*) continue ;;
               esac
               mkdir -p "deploy_packet/$(dirname "$f")"
               cp -f "$f" "deploy_packet/$f"
